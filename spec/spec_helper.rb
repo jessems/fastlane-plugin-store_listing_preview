@@ -4,7 +4,7 @@ require 'json'
 require 'tmpdir'
 require 'zlib'
 require 'fastlane'
-require 'fastlane/plugin/store_preview'
+require 'fastlane/plugin/store_listing_preview'
 
 Fastlane.load_actions
 

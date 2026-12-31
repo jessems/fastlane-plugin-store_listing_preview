@@ -6,6 +6,6 @@ Gemfile.lock
 /pkg/
 /rdoc/
 .DS_Store
-fastlane/README.md
-fastlane/report.xml
-fastlane/store_preview/
+**/fastlane/README.md
+**/fastlane/report.xml
+**/fastlane/store_listing_preview/

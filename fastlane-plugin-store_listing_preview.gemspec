@@ -1,14 +1,14 @@
 lib = File.expand_path("lib", __dir__)
 $LOAD_PATH.unshift(lib) unless $LOAD_PATH.include?(lib)
-require 'fastlane/plugin/store_preview/version'
+require 'fastlane/plugin/store_listing_preview/version'
 
 Gem::Specification.new do |spec|
-  spec.name          = 'fastlane-plugin-store_preview'
-  spec.version       = Fastlane::StorePreview::VERSION
+  spec.name          = 'fastlane-plugin-store_listing_preview'
+  spec.version       = Fastlane::StoreListingPreview::VERSION
   spec.author        = 'jessems'
 
   spec.summary       = 'Preview your App Store and Google Play listings as a web page before you upload them'
-  spec.homepage      = 'https://github.com/jessems/fastlane-plugin-store_preview'
+  spec.homepage      = 'https://github.com/jessems/fastlane-plugin-store_listing_preview'
   spec.license       = 'MIT'
 
   spec.files         = Dir['lib/**/*'] + Dir['assets/*'] + %w(README.md LICENSE CHANGELOG.md)

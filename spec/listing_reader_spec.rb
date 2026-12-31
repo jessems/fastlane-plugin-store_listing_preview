@@ -1,6 +1,6 @@
 require_relative 'spec_helper'
 
-describe Fastlane::StorePreview::ListingReader do
+describe Fastlane::StoreListingPreview::ListingReader do
   around { |example| Dir.mktmpdir { |dir| @dir = dir; example.run } }
 
   def ios(**options)

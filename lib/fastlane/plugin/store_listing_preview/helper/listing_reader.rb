@@ -5,7 +5,7 @@ require 'deliver'
 require 'supply'
 
 module Fastlane
-  module StorePreview
+  module StoreListingPreview
     # Reads deliver's and supply's folders the way an upload would, into plain
     # hashes for the page. Images are only described here; PageBuilder copies them.
     class ListingReader

@@ -1,11 +1,11 @@
 require_relative 'spec_helper'
 
-describe Fastlane::Actions::StorePreviewAction do
+describe Fastlane::Actions::StoreListingPreviewAction do
   around { |example| Dir.mktmpdir { |dir| @dir = dir; example.run } }
 
   def preview(**options)
     options = { output_path: "#{@dir}/out", open: false }.merge(options)
-    Fastlane::FastFile.new.parse("lane :test do store_preview(#{options.inspect.sub(/\A\{/, '').sub(/\}\z/, '')}) end").runner.execute(:test)
+    Fastlane::FastFile.new.parse("lane :test do store_listing_preview(#{options.inspect.sub(/\A\{/, '').sub(/\}\z/, '')}) end").runner.execute(:test)
   end
 
   def data

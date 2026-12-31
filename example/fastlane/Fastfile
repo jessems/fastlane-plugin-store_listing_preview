@@ -1,6 +1,6 @@
 # Try it: cd example && bundle exec fastlane preview
 lane :preview do
-  store_preview(
+  store_listing_preview(
     ios_screenshots_path: "fastlane/screenshots",
     compare_ios_metadata_path: "fastlane/before",
     compare_ios_screenshots_path: "fastlane/screenshots",

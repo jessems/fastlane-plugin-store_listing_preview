@@ -12,8 +12,8 @@ describe "the page" do
     @dir = Dir.mktmpdir
     options = { ios_metadata_path: "#{listing}/metadata", ios_screenshots_path: "#{listing}/screenshots", android_metadata_path: "#{listing}/metadata/android",
                 compare_ios_metadata_path: "#{listing}/before", compare_ios_screenshots_path: "#{listing}/screenshots", output_path: "#{@dir}/out", open: false }
-    config = FastlaneCore::Configuration.create(Fastlane::Actions::StorePreviewAction.available_options, options)
-    @page = Fastlane::Actions::StorePreviewAction.run(config)
+    config = FastlaneCore::Configuration.create(Fastlane::Actions::StoreListingPreviewAction.available_options, options)
+    @page = Fastlane::Actions::StoreListingPreviewAction.run(config)
   end
   after(:all) { FileUtils.rm_rf(@dir) if @dir }
 

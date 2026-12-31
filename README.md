@@ -1,4 +1,4 @@
-# store_preview: see your store listing before you upload it
+# store_listing_preview: see your store listing before you upload it
 
 A [fastlane](https://fastlane.tools) plugin that turns the texts and screenshots you're about to upload into a web page that looks like the App Store and Google Play. Switch language, device and appearance, and compare with what's in the store now.
 
@@ -15,7 +15,7 @@ fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App
 Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
 
 ```ruby
-gem "fastlane-plugin-store_preview", git: "https://github.com/jessems/fastlane-plugin-store_preview", tag: "v0.1.1"
+gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.2.0"
 ```
 
 If your `Gemfile` doesn't load the Pluginfile yet, add:
@@ -31,17 +31,17 @@ Then run `bundle install`.
 
 ```ruby
 lane :preview do
-  store_preview
+  store_listing_preview
 end
 ```
 
-Without options it reads the folders `deliver` and `supply` use: `fastlane/metadata`, `fastlane/screenshots` and `fastlane/metadata/android`. It writes `fastlane/store_preview/index.html` and opens it. Add `fastlane/store_preview/` to your `.gitignore`.
+Without options it reads the folders `deliver` and `supply` use: `fastlane/metadata`, `fastlane/screenshots` and `fastlane/metadata/android`. It writes `fastlane/store_listing_preview/index.html` and opens it. Add `fastlane/store_listing_preview/` to your `.gitignore`.
 
 To ask before an upload:
 
 ```ruby
 lane :upload do
-  store_preview
+  store_listing_preview
   UI.user_error!("Not uploaded") unless UI.confirm("Does the listing look right?")
   upload_to_app_store(force: true, skip_binary_upload: true) # force skips deliver's own preview
 end
@@ -50,7 +50,7 @@ end
 To compare, pass an older copy of the folders, for example a fresh download or an earlier commit:
 
 ```ruby
-store_preview(
+store_listing_preview(
   compare_ios_metadata_path: "tmp/live/metadata",
   compare_ios_screenshots_path: "tmp/live/screenshots",
   compare_label: "In the store"
@@ -83,10 +83,10 @@ store_preview(
 | `ios_primary_language`, `android_default_language` | `en-US`, else the first | What customers in other languages see |
 | `ios_icon_path` | the Google Play icon | The App Store takes its icon from the build |
 | `developer_name`, `category`, `price`, `in_app_purchases` | | Shown on the page; not part of the listing files |
-| `output_path` | `fastlane/store_preview` | Must be empty or an earlier preview |
+| `output_path` | `fastlane/store_listing_preview` | Must be empty or an earlier preview |
 | `open` | `true` | Open the browser (macOS, never on CI) |
 
-Each has an environment variable: `STORE_PREVIEW_` and the option in capitals. The lane gets the page's path back, also as `lane_context[SharedValues::STORE_PREVIEW_PATH]`.
+Each has an environment variable: `STORE_LISTING_PREVIEW_` and the option in capitals. The lane gets the page's path back, also as `lane_context[SharedValues::STORE_LISTING_PREVIEW_PATH]`.
 
 ## How close is it?
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+Renamed from `store_preview` to `store_listing_preview`: the gem, the action, the environment variables and the default output folder.
+
 ## 0.1.1
 
 Moved to github.com/jessems. No other changes.

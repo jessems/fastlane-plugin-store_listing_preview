@@ -2,12 +2,12 @@ require 'fileutils'
 require 'json'
 
 module Fastlane
-  module StorePreview
+  module StoreListingPreview
     # Writes index.html and an images folder next to it. The page needs no
     # server and loads nothing from the internet.
     class PageBuilder
       ASSETS = File.expand_path("../../../../../assets", __dir__)
-      MARKER = '<meta name="generator" content="fastlane-plugin-store_preview">'.freeze
+      MARKER = '<meta name="generator" content="fastlane-plugin-store_listing_preview">'.freeze
 
       # @param listing [Hash] the page's data; image "path"s are replaced by relative "src"s
       # @return [String] path of the page
