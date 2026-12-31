@@ -74,7 +74,7 @@ module Fastlane
       end
 
       def self.authors
-        ["Pingcoin"]
+        ["jessems"]
       end
 
       def self.return_value

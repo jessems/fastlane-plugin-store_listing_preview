@@ -5,10 +5,10 @@ require 'fastlane/plugin/store_preview/version'
 Gem::Specification.new do |spec|
   spec.name          = 'fastlane-plugin-store_preview'
   spec.version       = Fastlane::StorePreview::VERSION
-  spec.author        = 'Pingcoin'
+  spec.author        = 'jessems'
 
   spec.summary       = 'Preview your App Store and Google Play listings as a web page before you upload them'
-  spec.homepage      = 'https://github.com/Pingcoin/fastlane-plugin-store_preview'
+  spec.homepage      = 'https://github.com/jessems/fastlane-plugin-store_preview'
   spec.license       = 'MIT'
 
   spec.files         = Dir['lib/**/*'] + Dir['assets/*'] + %w(README.md LICENSE CHANGELOG.md)

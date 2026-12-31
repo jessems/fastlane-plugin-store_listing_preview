@@ -15,7 +15,7 @@ fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App
 Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
 
 ```ruby
-gem "fastlane-plugin-store_preview", git: "https://github.com/Pingcoin/fastlane-plugin-store_preview", tag: "v0.1.0"
+gem "fastlane-plugin-store_preview", git: "https://github.com/jessems/fastlane-plugin-store_preview", tag: "v0.1.1"
 ```
 
 If your `Gemfile` doesn't load the Pluginfile yet, add:
