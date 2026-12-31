@@ -1,0 +1,11 @@
+*.gem
+Gemfile.lock
+/.bundle/
+/vendor/
+/coverage/
+/pkg/
+/rdoc/
+.DS_Store
+fastlane/README.md
+fastlane/report.xml
+fastlane/store_preview/

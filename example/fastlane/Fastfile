@@ -1,0 +1,13 @@
+# Try it: cd example && bundle exec fastlane preview
+lane :preview do
+  store_preview(
+    ios_screenshots_path: "fastlane/screenshots",
+    compare_ios_metadata_path: "fastlane/before",
+    compare_ios_screenshots_path: "fastlane/screenshots",
+    compare_label: "In the store",
+    ios_icon_path: "fastlane/metadata/android/en-US/images/icon.png",
+    developer_name: "Example Gardens",
+    category: "Lifestyle",
+    in_app_purchases: true
+  )
+end

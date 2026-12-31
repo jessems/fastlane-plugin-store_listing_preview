@@ -1,0 +1,144 @@
+require 'fastlane/action'
+require 'fastlane_core/configuration/config_item'
+require_relative '../helper/listing_reader'
+require_relative '../helper/page_builder'
+
+module Fastlane
+  module Actions
+    module SharedValues
+      STORE_PREVIEW_PATH = :STORE_PREVIEW_PATH
+    end
+
+    class StorePreviewAction < Action
+      def self.run(params)
+        stores = {
+          "ios" => listing(:ios, params[:ios_metadata_path], params[:ios_screenshots_path], params[:ios_primary_language],
+                           params[:compare_ios_metadata_path], params[:compare_ios_screenshots_path]),
+          "android" => listing(:android, params[:android_metadata_path], params[:android_changelogs_path], params[:android_default_language],
+                               params[:compare_android_metadata_path], params[:compare_android_changelogs_path])
+        }.compact
+        UI.user_error!("No listing found. Set ios_metadata_path or android_metadata_path.") if stores.empty?
+
+        data = {
+          "stores" => stores,
+          "compareLabel" => params[:compare_label],
+          "limits" => StorePreview::ListingReader::LIMITS,
+          "app" => {
+            "icon" => icon(params[:ios_icon_path]),
+            "developer" => params[:developer_name], "category" => params[:category], "price" => params[:price],
+            "inAppPurchases" => params[:in_app_purchases]
+          }.compact
+        }
+        path = File.expand_path(StorePreview::PageBuilder.build(data, params[:output_path]))
+        report(stores)
+        UI.success("Store preview: #{path}")
+        sh("open", path, log: false) if params[:open] && FastlaneCore::Helper.mac? && !FastlaneCore::Helper.ci?
+        Actions.lane_context[SharedValues::STORE_PREVIEW_PATH] = path
+      end
+
+      def self.listing(store, metadata, extra, primary, old_metadata, old_extra)
+        current = read(store, metadata, extra, primary)
+        return nil unless current
+        { "current" => current, "compare" => read(store, old_metadata, old_extra, current["primary"]) }.compact
+      end
+
+      def self.read(store, metadata, extra, primary)
+        return nil unless metadata || (store == :ios && extra)
+        if store == :ios
+          StorePreview::ListingReader.ios(metadata_path: metadata, screenshots_path: extra, primary: primary)
+        else
+          StorePreview::ListingReader.android(metadata_path: metadata, changelogs_path: extra, primary: primary)
+        end
+      end
+
+      def self.icon(path)
+        return nil unless path
+        { "path" => File.expand_path(path), "id" => "app-icon" }
+      end
+
+      def self.report(stores)
+        stores.each do |store, listing|
+          listing["current"]["languages"].each do |language, item|
+            item["problems"].each { |problem| UI.important("#{store} #{language}: #{problem}") }
+          end
+        end
+      end
+
+      def self.description
+        "Preview your App Store and Google Play listings as a web page before you upload them"
+      end
+
+      def self.details
+        "Reads the folders that deliver and supply upload, and writes a page that shows every text and " \
+          "screenshot where a customer would see it: product page and search results, per device, per language."
+      end
+
+      def self.authors
+        ["Pingcoin"]
+      end
+
+      def self.return_value
+        "The path of the page"
+      end
+
+      def self.output
+        [["STORE_PREVIEW_PATH", "The path of the page"]]
+      end
+
+      def self.available_options
+        [
+          folder(:ios_metadata_path, "deliver's metadata folder", "metadata"),
+          folder(:ios_screenshots_path, "deliver's screenshots folder", "screenshots"),
+          folder(:android_metadata_path, "supply's metadata folder", "metadata/android"),
+          folder(:android_changelogs_path, "Folder with <language>/changelogs, if not the Android metadata folder"),
+          folder(:compare_ios_metadata_path, "An older copy of the metadata folder, to compare with"),
+          folder(:compare_ios_screenshots_path, "An older copy of the screenshots folder, to compare with"),
+          folder(:compare_android_metadata_path, "An older copy of the Android metadata folder, to compare with"),
+          folder(:compare_android_changelogs_path, "Folder with the older changelogs, if not compare_android_metadata_path"),
+          text(:compare_label, "What the older copy is, for example 'In the store'", "Before"),
+          text(:ios_primary_language, "Primary language in App Store Connect (default: en-US if there is one)"),
+          text(:android_default_language, "Default language in the Play Console (default: en-US if there is one)"),
+          FastlaneCore::ConfigItem.new(key: :ios_icon_path, env_name: "STORE_PREVIEW_IOS_ICON_PATH", optional: true,
+                                       description: "The app icon (the App Store takes it from the build, so it isn't in the listing)",
+                                       verify_block: proc { |value| UI.user_error!("No icon at '#{value}'") unless File.file?(value) }),
+          text(:developer_name, "Developer name to show"),
+          text(:category, "Category to show"),
+          text(:price, "Price for the button, such as '$4.99' (default: a free app)"),
+          FastlaneCore::ConfigItem.new(key: :in_app_purchases, env_name: "STORE_PREVIEW_IN_APP_PURCHASES", type: Boolean, default_value: false,
+                                       description: "Show the 'In-App Purchases' line"),
+          text(:output_path, "Folder for the page", File.join(FastlaneCore::FastlaneFolder.path || ".", "store_preview")),
+          FastlaneCore::ConfigItem.new(key: :open, env_name: "STORE_PREVIEW_OPEN", type: Boolean, default_value: true,
+                                       description: "Open the page in the browser (macOS, not on CI)")
+        ]
+      end
+
+      def self.text(key, description, default = nil)
+        FastlaneCore::ConfigItem.new(key: key, env_name: "STORE_PREVIEW_#{key.to_s.upcase}", description: description,
+                                     default_value: default, optional: default.nil?)
+      end
+
+      # `default` is used only when that folder exists
+      def self.folder(key, description, default = nil)
+        path = default && File.join(FastlaneCore::FastlaneFolder.path || "fastlane", default)
+        FastlaneCore::ConfigItem.new(key: key, env_name: "STORE_PREVIEW_#{key.to_s.upcase}", description: description, optional: true,
+                                     default_value: path && File.directory?(path) ? path : nil,
+                                     verify_block: proc { |value| UI.user_error!("No folder at '#{value}'") unless File.directory?(value) })
+      end
+
+      def self.example_code
+        [
+          'store_preview',
+          'store_preview(android_metadata_path: "listing/android", compare_android_metadata_path: "tmp/live", compare_label: "In the store")'
+        ]
+      end
+
+      def self.category
+        :app_store_connect
+      end
+
+      def self.is_supported?(_platform)
+        true
+      end
+    end
+  end
+end

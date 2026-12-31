@@ -1,0 +1,1 @@
+watering,reminder,garden,houseplant,succulent,leaf,light,fertilizer,schedule

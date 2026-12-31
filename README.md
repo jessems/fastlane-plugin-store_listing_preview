@@ -1,0 +1,109 @@
+# store_preview: see your store listing before you upload it
+
+A [fastlane](https://fastlane.tools) plugin that turns the texts and screenshots you're about to upload into a web page that looks like the App Store and Google Play. Switch language, device and appearance, and compare with what's in the store now.
+
+![An App Store page next to the version that's in the store](docs/app-store.png)
+
+| Google Play | All content, with changes marked |
+|---|---|
+| ![Google Play listing on a phone](docs/google-play.png) | ![Every text with its length and changes](docs/all-content.png) |
+
+fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App Store only.
+
+## Install
+
+Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
+
+```ruby
+gem "fastlane-plugin-store_preview", git: "https://github.com/Pingcoin/fastlane-plugin-store_preview", tag: "v0.1.0"
+```
+
+If your `Gemfile` doesn't load the Pluginfile yet, add:
+
+```ruby
+plugins_path = File.join(File.dirname(__FILE__), "fastlane", "Pluginfile")
+eval_gemfile(plugins_path) if File.exist?(plugins_path)
+```
+
+Then run `bundle install`.
+
+## Use
+
+```ruby
+lane :preview do
+  store_preview
+end
+```
+
+Without options it reads the folders `deliver` and `supply` use: `fastlane/metadata`, `fastlane/screenshots` and `fastlane/metadata/android`. It writes `fastlane/store_preview/index.html` and opens it. Add `fastlane/store_preview/` to your `.gitignore`.
+
+To ask before an upload:
+
+```ruby
+lane :upload do
+  store_preview
+  UI.user_error!("Not uploaded") unless UI.confirm("Does the listing look right?")
+  upload_to_app_store(force: true, skip_binary_upload: true) # force skips deliver's own preview
+end
+```
+
+To compare, pass an older copy of the folders, for example a fresh download or an earlier commit:
+
+```ruby
+store_preview(
+  compare_ios_metadata_path: "tmp/live/metadata",
+  compare_ios_screenshots_path: "tmp/live/screenshots",
+  compare_label: "In the store"
+)
+```
+
+## What you can look at
+
+| | App Store | Google Play |
+|---|---|---|
+| Screens | Product page, search results | Store listing, About this app, search results, feature graphic in a collection |
+| Devices | iPhone 6.9″, 6.3″, 4.7″ and Duo, iPad 13″ and 11″, web | Phone, small phone, 7″ and 10″ tablet, web |
+| Other screenshots | Mac, Apple Watch, Apple TV, Vision and iMessage: under the device line on the page | TV and watch: tabs on the web page |
+
+- **All content** lists every text with its length and limit, including what customers never see (keywords), and every image at its size.
+- **Languages:** the arrow keys go through them. The stores' own words are translated for Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Portuguese and Spanish; elsewhere they are English. Arabic, Hebrew, Persian and Urdu run from right to left.
+- **Missing screenshots:** the page shows what a customer would get instead (another size, or the primary language) and says so.
+- **Checks:** texts that are too long, wrong screenshot sizes, too many screenshots and unreadable images are shown on the page and in the terminal.
+- **Links:** the address keeps your choices, so you can send someone the exact screen. The page is a folder with no server or outside files, so any static host will do. Mind that an unreleased listing is then public.
+
+## Options
+
+| Option | Default | |
+|---|---|---|
+| `ios_metadata_path`, `ios_screenshots_path` | `fastlane/metadata`, `fastlane/screenshots` | |
+| `android_metadata_path` | `fastlane/metadata/android` | |
+| `android_changelogs_path` | the Android metadata folder | Folder with `<language>/changelogs`; the highest version code is shown |
+| `compare_ios_metadata_path`, `compare_ios_screenshots_path`, `compare_android_metadata_path`, `compare_android_changelogs_path` | | The older copy |
+| `compare_label` | `Before` | |
+| `ios_primary_language`, `android_default_language` | `en-US`, else the first | What customers in other languages see |
+| `ios_icon_path` | the Google Play icon | The App Store takes its icon from the build |
+| `developer_name`, `category`, `price`, `in_app_purchases` | | Shown on the page; not part of the listing files |
+| `output_path` | `fastlane/store_preview` | Must be empty or an earlier preview |
+| `open` | `true` | Open the browser (macOS, never on CI) |
+
+Each has an environment variable: `STORE_PREVIEW_` and the option in capitals. The lane gets the page's path back, also as `lane_context[SharedValues::STORE_PREVIEW_PATH]`.
+
+## How close is it?
+
+- The web pages follow sizes and colours measured on apps.apple.com and play.google.com in December 2026. The phone and tablet screens are drawn after the store apps, without exact measurements. Both stores keep changing and test variants, so treat line breaks as a good estimate.
+- Google Play's dark colours are estimates too; its website has no dark version.
+- Ratings, downloads and age ratings aren't in the listing files. They appear as grey bars, not made-up numbers.
+- Google's typeface isn't included. Without Google Sans or Roboto on your computer, Play texts use another font.
+- Not shown: app preview videos, the App Store's product page header image, in-app events and custom product pages. fastlane doesn't keep these in the folders this plugin reads.
+
+## Develop
+
+```bash
+bundle install
+bundle exec rake                                          # tests; the page tests need Chrome
+cd example && bundle install && bundle exec fastlane preview
+```
+
+`lib/` reads the files and `assets/` is the page: plain JavaScript and CSS, no build step. Fernly, the app in `example/`, is made up.
+
+MIT licence. Not affiliated with Apple or Google; App Store and Google Play are their trademarks.

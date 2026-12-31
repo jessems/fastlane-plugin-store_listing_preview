@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="fastlane.lanes">
+    
+    
+    
+      
+      <testcase classname="fastlane.lanes" name="0: store_preview" time="0.057055999990552664">
+        
+      </testcase>
+    
+  </testsuite>
+</testsuites>
