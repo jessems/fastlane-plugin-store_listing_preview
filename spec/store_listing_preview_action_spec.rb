@@ -55,8 +55,8 @@ describe Fastlane::Actions::StoreListingPreviewAction do
 
   it "opens the page in the browser on a Mac" do
     write(@dir, "m/en-US/title.txt" => "Fernly")
-    allow(FastlaneCore::Helper).to receive_messages(mac?: true, ci?: false)
-    # fastlane runs no commands in tests, but still checks the options
+    allow(FastlaneCore::Helper).to receive_messages(mac?: true, ci?: false, sh_enabled?: false)
+    # Runs no command (sh_enabled?), but still checks the options
     expect(Fastlane::Actions).to receive(:sh_control_output).with("open", File.expand_path("#{@dir}/out/index.html"), any_args).and_call_original
     preview(android_metadata_path: "#{@dir}/m", open: true)
   end
