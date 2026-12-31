@@ -53,6 +53,14 @@ describe Fastlane::Actions::StoreListingPreviewAction do
     expect(File).to exist("#{@dir}/mine/images/holiday.png")
   end
 
+  it "opens the page in the browser on a Mac" do
+    write(@dir, "m/en-US/title.txt" => "Fernly")
+    allow(FastlaneCore::Helper).to receive_messages(mac?: true, ci?: false)
+    # fastlane runs no commands in tests, but still checks the options
+    expect(Fastlane::Actions).to receive(:sh_control_output).with("open", File.expand_path("#{@dir}/out/index.html"), any_args).and_call_original
+    preview(android_metadata_path: "#{@dir}/m", open: true)
+  end
+
   it "says so when there is no listing" do
     Dir.mkdir("#{@dir}/m")
     expect { preview(android_metadata_path: "#{@dir}/m") }.to raise_error(FastlaneCore::Interface::FastlaneError, /No listing found/)

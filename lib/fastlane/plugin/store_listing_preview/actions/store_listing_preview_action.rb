@@ -32,7 +32,7 @@ module Fastlane
         path = File.expand_path(StoreListingPreview::PageBuilder.build(data, params[:output_path]))
         report(stores)
         UI.success("Store listing preview: #{path}")
-        sh("open", path, log: false) if params[:open] && FastlaneCore::Helper.mac? && !FastlaneCore::Helper.ci?
+        Actions.sh("open", path, log: false) if params[:open] && FastlaneCore::Helper.mac? && !FastlaneCore::Helper.ci?
         Actions.lane_context[SharedValues::STORE_LISTING_PREVIEW_PATH] = path
       end
 

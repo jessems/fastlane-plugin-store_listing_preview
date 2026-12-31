@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+Fixed: on a Mac, the action stopped with "unknown keyword: :log" instead of opening the page.
+
 ## 0.3.1
 
 Fixed: the highlight disappeared while moving to the option you picked. Now it glides there.
