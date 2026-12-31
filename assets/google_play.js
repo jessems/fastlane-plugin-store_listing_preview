@@ -39,7 +39,7 @@ const GOOGLE_PLAY = {
   /** With a video, Play starts the row with the feature graphic and a play button */
   media(listing, images, height) {
     const video = listing.text('video'), graphic = listing.image('featureGraphic');
-    const tiles = images.map((image, index) => h('button', { cls: 'shot', onclick: () => openViewer(images, index), 'aria-label': `Screenshot ${index + 1} of ${images.length}`, style: { height: `${height}px`, 'aspect-ratio': `${image.w} / ${image.h}` } }, h('img', { src: image.src, alt: '', loading: 'lazy' })));
+    const tiles = images.map((image, index) => h('button', { cls: 'shot', onclick: (event) => openViewer(images, index, event.currentTarget.firstChild), 'aria-label': `Screenshot ${index + 1} of ${images.length}`, style: { height: `${height}px`, 'aspect-ratio': `${image.w} / ${image.h}` } }, h('img', { src: image.src, alt: '', loading: 'lazy' })));
     if (video) {
       tiles.unshift(h('a', { cls: 'shot trailer', href: safeUrl(video), target: '_blank', rel: 'noreferrer', title: video, style: { height: `${height}px`, 'aspect-ratio': '1024 / 500' } }, graphic ? h('img', { src: graphic.src, alt: '' }) : null, h('i', { cls: 'play' })));
     }

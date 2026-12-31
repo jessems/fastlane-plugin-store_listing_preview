@@ -37,9 +37,10 @@ function word(language, key) {
 
 const isRtl = (language) => /^(ar|he|iw|fa|ur)\b/.test(language);
 
-function languageName(code) {
+/** In English, or in the language itself with `own`. */
+function languageName(code, own = false) {
   try {
-    const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(code);
+    const name = new Intl.DisplayNames([own ? code : 'en'], { type: 'language', languageDisplay: 'standard' }).of(code);
     return name && name !== code ? name : code;
   } catch { return code; }
 }

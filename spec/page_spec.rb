@@ -18,7 +18,7 @@ describe "the page" do
   after(:all) { FileUtils.rm_rf(@dir) if @dir }
 
   {
-    "store=ios&view=page&device=iphone&language=de-DE" => ["Fernly: Pflanzenpflege", "Laden", "Neuheiten", "Nothing changed in this language."],
+    "store=ios&view=page&device=iphone&language=de-DE" => ["Fernly: Pflanzenpflege", "Laden", "Neuheiten", "Nothing changed in this language"],
     "store=ios&view=page&device=ipad&language=ja" => ["Fernly 植物のお世話", "No iPad 13″ screenshots"],
     "store=ios&view=search&device=iphone&language=ar-SA" => ['dir="rtl"'],
     "store=ios&view=page&device=web&version=both&language=en-US" => ["Plant watering reminders", "Water on time, every time"],
@@ -30,7 +30,7 @@ describe "the page" do
   }.each do |hash, expected|
     it "shows #{hash}" do
       html, = Open3.capture2(chrome, "--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=#{@dir}/chrome", "--dump-dom", "file://#{@page}##{hash}", err: File::NULL)
-      stage = html[%r{<header id="bar">.*?<footer>}m].to_s
+      stage = html[%r{<nav id="side".*?<dialog}m].to_s
       expected.each { |text| expect(stage).to include(text) }
     end
   end

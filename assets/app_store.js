@@ -12,6 +12,7 @@ function appIcon(listing, size, radius) {
 function statusBar(device) {
   if (device.kind === 'web') return null;
   return h('div', { cls: 'status' }, h('span', {}, '9:41'), device.kind === 'phone' && !device.home && !device.id.startsWith('phone') ? h('i', { cls: 'island' }) : null,
+    device.id.startsWith('phone') ? h('i', { cls: 'punch' }) : null,
     h('span', { cls: 'status-right' }, h('i', { cls: 'signal' }), h('i', { cls: 'battery' })));
 }
 
@@ -28,7 +29,7 @@ function clamped(text, lines, language, cls = '') {
 function carousel(images, { portrait, landscape, radius, cls = '' }) {
   return h('div', { cls: `carousel ${cls}` }, images.map((image, index) => {
     const width = image.w > image.h ? landscape : portrait;
-    return h('button', { cls: 'shot', onclick: () => openViewer(images, index), 'aria-label': `Screenshot ${index + 1} of ${images.length}`, style: { width: `${width}px`, 'aspect-ratio': `${image.w} / ${image.h}`, 'border-radius': `${radius}px` } },
+    return h('button', { cls: 'shot', onclick: (event) => openViewer(images, index, event.currentTarget.firstChild), 'aria-label': `Screenshot ${index + 1} of ${images.length}`, style: { width: `${width}px`, 'aspect-ratio': `${image.w} / ${image.h}`, 'border-radius': `${radius}px` } },
       h('img', { src: image.src, alt: '', loading: 'lazy' }));
   }));
 }

@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
   spec.homepage      = 'https://github.com/jessems/fastlane-plugin-store_listing_preview'
   spec.license       = 'MIT'
 
-  spec.files         = Dir['lib/**/*'] + Dir['assets/*'] + %w(README.md LICENSE CHANGELOG.md)
+  spec.files         = Dir['{lib,assets}/**/*'].select { |file| File.file?(file) } + %w(README.md LICENSE CHANGELOG.md)
   spec.require_paths = ['lib']
   spec.metadata['rubygems_mfa_required'] = 'true'
   spec.required_ruby_version = '>= 3.0'

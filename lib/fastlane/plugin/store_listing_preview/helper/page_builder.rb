@@ -18,6 +18,7 @@ module Fastlane
         html = File.read(File.join(ASSETS, "page.html"), encoding: "UTF-8")
         parts = {
           "MARKER" => MARKER,
+          "FONT" => [File.binread(File.join(ASSETS, "font", "bricolage.woff2"))].pack("m0"),
           "CSS" => asset("page.css") + asset("stores.css"),
           "DATA" => json_for_script(data),
           "JS" => %w(strings.js data.js app_store.js google_play.js content.js page.js).map { |file| asset(file) }.join("\n")

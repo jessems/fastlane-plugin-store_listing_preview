@@ -6,14 +6,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Store listing preview</title>
-<style>{{CSS}}</style>
+<style>
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 400 700; src: url(data:font/woff2;base64,{{FONT}}) format("woff2"); }
+{{CSS}}</style>
 </head>
 <body>
-<header id="bar"></header>
-<div id="notes" role="status"></div>
-<main id="stage"></main>
-<footer>A mock-up made with fastlane-plugin-store_listing_preview, not affiliated with Apple or Google. Grey bars stand for data that isn't in the listing files, such as ratings and downloads. The stores change their design and test variants, so small differences are normal.</footer>
-<dialog id="viewer"></dialog>
+<div id="light" aria-hidden="true"></div>
+<nav id="side" aria-label="Listing"></nav>
+<div id="room">
+  <header id="tools"></header>
+  <main id="stage" tabindex="-1"></main>
+  <div id="notes" role="status"></div>
+</div>
+<dialog id="viewer" aria-label="Screenshot"></dialog>
 <script type="application/json" id="data">{{DATA}}</script>
 <script>
 {{JS}}

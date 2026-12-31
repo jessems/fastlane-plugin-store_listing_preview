@@ -2,11 +2,11 @@
 
 A [fastlane](https://fastlane.tools) plugin that turns the texts and screenshots you're about to upload into a web page that looks like the App Store and Google Play. Switch language, device and appearance, and compare with what's in the store now.
 
-![An App Store page next to the version that's in the store](docs/app-store.png)
+![The new App Store page next to the one in the store](docs/app-store.jpg)
 
-| Google Play | All content, with changes marked |
+| Google Play, in the dark | All content, with changes marked |
 |---|---|
-| ![Google Play listing on a phone](docs/google-play.png) | ![Every text with its length and changes](docs/all-content.png) |
+| ![A Google Play listing on a phone](docs/google-play.jpg) | ![Every text with its length and changes](docs/all-content.jpg) |
 
 fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App Store only.
 
@@ -15,7 +15,7 @@ fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App
 Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
 
 ```ruby
-gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.2.0"
+gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.3.0"
 ```
 
 If your `Gemfile` doesn't load the Pluginfile yet, add:
@@ -66,9 +66,10 @@ store_listing_preview(
 | Other screenshots | Mac, Apple Watch, Apple TV, Vision and iMessage: under the device line on the page | TV and watch: tabs on the web page |
 
 - **All content** lists every text with its length and limit, including what customers never see (keywords), and every image at its size.
-- **Languages:** the arrow keys go through them. The stores' own words are translated for Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Portuguese and Spanish; elsewhere they are English. Arabic, Hebrew, Persian and Urdu run from right to left.
+- **Languages:** the stores' own words are translated for Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Portuguese and Spanish; elsewhere they are English. Arabic, Hebrew, Persian and Urdu run from right to left.
 - **Missing screenshots:** the page shows what a customer would get instead (another size, or the primary language) and says so.
 - **Checks:** texts that are too long, wrong screenshot sizes, too many screenshots and unreadable images are shown on the page and in the terminal.
+- **Finding your way:** the arrow keys go through the languages and keep your place on the page. `D` is dark, `R` turns the device, `F` shows the whole page and `A` the actual size. Side by side, both devices scroll together. A yellow dot marks a language that changed.
 - **Links:** the address keeps your choices, so you can send someone the exact screen. The page is a folder with no server or outside files, so any static host will do. Mind that an unreleased listing is then public.
 
 ## Options
@@ -106,4 +107,4 @@ cd example && bundle install && bundle exec fastlane preview
 
 `lib/` reads the files and `assets/` is the page: plain JavaScript and CSS, no build step. Fernly, the app in `example/`, is made up.
 
-MIT licence. Not affiliated with Apple or Google; App Store and Google Play are their trademarks.
+MIT licence, except the typeface [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), which is under the [SIL Open Font License](assets/font/OFL.txt). Not affiliated with Apple or Google; App Store and Google Play are their trademarks.

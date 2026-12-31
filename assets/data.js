@@ -21,7 +21,10 @@ const ICONS = {
   dots: 'M12 5v.01M12 12v.01M12 19v.01', phone: 'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1z', rotate: 'M4 12a8 8 0 0113.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 01-13.7 5.6L4 15M4 20v-5h5',
   today: 'M6 3h12v18H6zM9 7h6v5H9zM9 16h6', games: 'M8 8h8a5 5 0 015 5v1a3 3 0 01-5.500 1.500h-7A3 3 0 013 14v-1a5 5 0 015-5zM8 10.500v3M6.500 12h3M16 11v.01M17.500 13v.01',
   apps: 'M12 3l9 4.500-9 4.500-9-4.500zM3 12l9 4.500 9-4.500M3 16.500L12 21l9-4.500', arcade: 'M12 9a3 3 0 100-6 3 3 0 000 6zM12 9v6M4 15h16v5H4z', books: 'M5 4h14v16H5zM9 4v8l2.500-2 2.500 2V4',
-  category: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', person: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7', bookmark: 'M6 3h12v18l-6-4-6 4zM12 7v6M9 10h6',
+  category: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', moon: 'M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400',
+  long: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4', zoom: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.01', warn: 'M12 4l9 16H3zM12 10v4M12 17v.01', changes: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
+  page: 'M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM8.500 7h3v3h-3zM8.500 14h7M8.500 17h4', about: 'M5 5h14M5 10h14M5 15h14M5 20h8', feature: 'M3 6h18v9H3zM3 19h10', content: 'M4 4h7v9H4zM14 4h6v5h-6zM14 12h6v8h-6zM4 16h7v4H4z',
+  person: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7', bookmark: 'M6 3h12v18l-6-4-6 4zM12 7v6M9 10h6',
 };
 function icon(name, size = 24, width = 2) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
