@@ -62,7 +62,18 @@ function animate(change) {
 /** One choice of a group; the highlight glides to the chosen one. */
 function choice(group, id, chosen, onpick, props, ...children) {
   return h('button', { ...props, cls: `choice ${(props || {}).cls || ''}`, 'data-key': `${group}-${id}`, 'aria-pressed': String(chosen), onclick: onpick },
-    chosen ? h('i', { cls: 'pick', style: { 'view-transition-name': `pick-${group}` } }) : null, h('span', { cls: 'choice-body' }, children));
+    chosen ? h('i', { cls: 'pick', 'data-group': group }) : null, h('span', { cls: 'choice-body' }, children));
+}
+const pickPlaces = () => new Map([...document.querySelectorAll('.pick')].map((pick) => [pick.dataset.group, pick.getBoundingClientRect()]));
+/** Moves each highlight from its old place, behind the words. */
+function glide(before) {
+  if (calm.matches) return;
+  for (const [group, now] of pickPlaces()) {
+    const old = before.get(group);
+    if (!old || !old.width || !now.width || (Math.abs(old.x - now.x) < 1 && Math.abs(old.y - now.y) < 1)) continue;
+    const from = [old.top - now.top, now.right - old.right, now.bottom - old.bottom, old.left - now.left].map((side) => `${side}px`).join(' ');
+    document.querySelector(`.pick[data-group="${group}"]`).animate([{ inset: from }, { inset: '0px' }], { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  }
 }
 function segmented(group, label, options, value, onpick) {
   return h('div', { cls: 'segmented', role: 'group', 'aria-label': label }, options.map(([id, name]) => choice(group, id, id === value, () => onpick(id), {}, name)));
@@ -168,6 +179,7 @@ function render(keepPlace = false) {
   const focused = document.activeElement && document.activeElement.dataset.key;
   const places = keepPlace ? [...stage.querySelectorAll('.device')].map((element) => element.scrollTop) : [];
   layoutCallbacks = [];
+  const picks = pickPlaces();
   renderSide();
   renderTools();
   const notes = new Map(); // text → kind
@@ -200,6 +212,7 @@ function render(keepPlace = false) {
   }
   if (state.view === 'content') renderNotes(notes);
   layoutCallbacks.forEach((callback) => callback());
+  glide(picks);
 
   const screens = [...stage.querySelectorAll('.device')];
   screens.forEach((element, index) => { element.scrollTop = places[index] ?? places[0] ?? 0; });

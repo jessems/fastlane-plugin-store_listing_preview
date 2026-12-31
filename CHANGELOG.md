@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+Fixed: the highlight disappeared while moving to the option you picked. Now it glides there.
+
 ## 0.3.0
 
 A new look: a sidebar with screens and languages, devices to pick by shape, light in the colours of the app icon, and a screenshot viewer. Devices fit the window, side by side they scroll together, and there are keys for dark, landscape, full length and actual size.
