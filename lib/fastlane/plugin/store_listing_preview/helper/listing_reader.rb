@@ -48,6 +48,14 @@ module Fastlane
         finish("android", languages, primary)
       end
 
+      # What the page needs to know of an image; nil if it can't be read
+      def self.describe(file)
+        size = FastImage.size(file)
+        return nil unless size
+        { "path" => File.expand_path(file), "name" => File.basename(file), "w" => size[0], "h" => size[1],
+          "id" => Digest::SHA256.file(file).hexdigest[0, 16] }
+      end
+
       class << self
         private
 
@@ -115,13 +123,6 @@ module Fastlane
             end
             sets[type] = images unless images.empty?
           end
-        end
-
-        def describe(file)
-          size = FastImage.size(file)
-          return nil unless size
-          { "path" => File.expand_path(file), "name" => File.basename(file), "w" => size[0], "h" => size[1],
-            "id" => Digest::SHA256.file(file).hexdigest[0, 16] }
         end
 
         # App Store Connect ends up with this order: deliver sorts there by file name

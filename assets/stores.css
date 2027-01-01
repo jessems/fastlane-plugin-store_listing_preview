@@ -77,6 +77,32 @@
 .hero h1 { font: 700 34px/40px -apple-system, "SF Pro Display", "Helvetica Neue", Inter, sans-serif; } .hero .sub { font-size: 17px; font-weight: 700; line-height: 22px; margin: 4px 0 8px; } .hero .sub, .hero small { color: #f6f6f6bb; } .hero small { font-size: 13px; display: block; }
 .hero-share { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; padding: 7px 14px; border-radius: 32px; background: #ffffff1a; font-weight: 600; }
 .ios-web .badges { border: 0; padding: 0; } .ios-web .badge { border: 0 !important; } .ios-web .carousel { gap: 20px; } .ios-web .ios-result .carousel { gap: 8px; } .ios-web section:not(:has(h2)) { max-width: 806px; } .ios-web h2 { font-size: 17px; line-height: 22px; }
+/* In the app, a button in a list is grey */
+.ios-app .get { background: var(--fill); color: var(--blue); }
+.result-facts { display: flex; gap: 20px; min-width: 0; margin: -4px 0; color: var(--soft); font-size: 13px; line-height: 16px; } .result-facts span { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; } .result-facts svg { flex: none; }
+
+.other-stars { display: flex; gap: 5px; align-items: center; } .star-line { letter-spacing: 1px; color: transparent; background: linear-gradient(90deg, var(--soft) var(--part), var(--fill) 0); -webkit-background-clip: text; background-clip: text; } [dir=rtl] .star-line { background-image: linear-gradient(270deg, var(--soft) var(--part), var(--fill) 0); }
+
+/* App Store ads, after the pictures in Apple's help, December 2026 */
+.ad-label { display: inline-block; margin-inline-end: 6px; padding: 0 6px; border-radius: 4px; background: #8fbdf8; color: #fff; font-size: 11px; line-height: 16px; font-weight: 600; vertical-align: 1px; } .ios.dark .ad-label { background: #3f6fae; }
+.ios-big { display: flex; align-items: center; justify-content: space-between; padding: 8px var(--side) 6px; } .ios-big h1 { font: 700 34px/41px -apple-system, "SF Pro Display", "Helvetica Neue", Inter, sans-serif; } .ios-big .glass { color: var(--soft); }
+.ios .searchbox.hint { color: var(--soft); } .searchbox.hint span:not(.end) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .searchbox svg { flex: none; }
+.ios-block { padding: 10px var(--side) 18px; } .ios-more { display: flex; align-items: center; gap: 6px; } .ios-more svg { color: var(--soft); } [dir=rtl] .ios-more svg { transform: scaleX(-1); }
+.app-rows { display: grid; } .app-rows .app-row { padding: 9px 0; } .app-rows > * + * { box-shadow: 0 -.5px var(--line); } .ios-wide .app-rows { grid-template-columns: 1fr 1fr; column-gap: 28px; } .ios-wide .app-rows > * + * { box-shadow: none; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ios-wide .tiles { grid-template-columns: repeat(3, 1fr); } .tiles i { height: 104px; border-radius: 12px; background: var(--fill); }
+.other-app { position: sticky; top: 48px; z-index: 2; align-items: center; background: var(--bg); } .tablet .other-app { top: 32px; } .ios-wide .other-app { position: static; } .other-app .bars { border-radius: 8px; } .other-app .get { padding: 10px 20px; border-radius: 22px; }
+.stories { display: grid; gap: 18px; padding: 6px var(--side) 18px; } .ios-wide .stories { grid-template-columns: 1fr 1fr; align-items: start; } .ios-wide .story:first-child { grid-row: span 2; }
+.story { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 20px; border-radius: 20px; background: var(--fill); }
+.today-ad { position: relative; height: 176px; border-radius: 20px; color: #fff; box-shadow: 0 6px 20px #0003; }
+.today-ad > * { position: absolute; } .today-ad .app-icon { top: 14px; left: 50%; margin-left: -38px; box-shadow: 0 4px 16px #0005; }
+/* overflow alone doesn't round the moving layers in Safari */
+.today-back { inset: 0; overflow: hidden; background: #55585e; clip-path: inset(0 round 20px); } .today-back > * { position: absolute; }
+.today-color { inset: -50%; width: 200%; height: 200%; object-fit: cover; filter: blur(40px) saturate(1.5); }
+.today-shots { inset: -70% -20%; transform: rotate(-24deg); opacity: .34; mix-blend-mode: luminosity; } .today-shots > div { display: flex; gap: 14px; width: max-content; padding-top: 70px; animation: today 60s linear infinite; direction: ltr; } .today-shots img { height: 260px; border-radius: 12px; }
+@keyframes today { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .today-shots > div { animation: none; } }
+.today-shade { inset: 0; background: linear-gradient(#0000 25%, #000a); }
+.today-ad .result-head { inset: auto 20px 16px; } .today-ad .sub { color: #ffffffb3; } .today-ad .get { background: #ffffff4d; }
 
 /* Google Play */
 .play { --bg: #fff; --text: #202124; --soft: #5f6368; --fill: #e8eaed; --line: #dadce0; --green: #01875f; --on-green: #fff; --tint: #e6f3ef; --side: 24px; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/20px "Google Sans", "Google Sans Text", Roboto, "Helvetica Neue", Arial, sans-serif; display: flex; flex-direction: column; position: relative; }

@@ -2,6 +2,7 @@ require 'fastlane/action'
 require 'fastlane_core/configuration/config_item'
 require_relative '../helper/listing_reader'
 require_relative '../helper/page_builder'
+require_relative '../helper/store_search'
 
 module Fastlane
   module Actions
@@ -18,6 +19,7 @@ module Fastlane
                                params[:compare_android_metadata_path], params[:compare_android_changelogs_path])
         }.compact
         UI.user_error!("No listing found. Set ios_metadata_path or android_metadata_path.") if stores.empty?
+        add_other_apps(stores["ios"], params) if stores["ios"]
 
         data = {
           "stores" => stores,
@@ -50,6 +52,13 @@ module Fastlane
         else
           StoreListingPreview::ListingReader.android(metadata_path: metadata, changelogs_path: extra, primary: primary)
         end
+      end
+
+      def self.add_other_apps(listing, params)
+        return unless params[:search_terms] || params[:competitors]
+        search = StoreListingPreview::StoreSearch.new(terms: params[:search_terms], competitors: params[:competitors], own: params[:app_identifier])
+        listing["searches"] = search.for_languages(listing["current"]["languages"].keys)
+        UI.important("The page has other developers' icons and screenshots in it, so don't publish it") unless listing["searches"].empty?
       end
 
       def self.icon(path)
@@ -108,6 +117,14 @@ module Fastlane
           text(:price, "Price for the button, such as '$4.99' (default: a free app)"),
           FastlaneCore::ConfigItem.new(key: :in_app_purchases, env_name: "STORE_LISTING_PREVIEW_IN_APP_PURCHASES", type: Boolean, default_value: false,
                                        description: "Show the 'In-App Purchases' line"),
+          FastlaneCore::ConfigItem.new(key: :search_terms, env_name: "STORE_LISTING_PREVIEW_SEARCH_TERMS", optional: true, skip_type_validation: true,
+                                       description: "Show the App Store's real results for these searches: a list for every language, or a hash of lists per language",
+                                       verify_block: proc { |value| UI.user_error!("search_terms must be a list, or a hash of lists") unless value.kind_of?(Array) || value.kind_of?(Hash) }),
+          FastlaneCore::ConfigItem.new(key: :competitors, env_name: "STORE_LISTING_PREVIEW_COMPETITORS", optional: true, type: Array,
+                                       description: "App Store ids of apps to show next to yours"),
+          FastlaneCore::ConfigItem.new(key: :app_identifier, env_name: "STORE_LISTING_PREVIEW_APP_IDENTIFIER", optional: true,
+                                       default_value: CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier), default_value_dynamic: true,
+                                       description: "Your bundle id, to find your place in the results of search_terms"),
           text(:output_path, "Folder for the page", File.join(FastlaneCore::FastlaneFolder.path || ".", "store_listing_preview")),
           FastlaneCore::ConfigItem.new(key: :open, env_name: "STORE_LISTING_PREVIEW_OPEN", type: Boolean, default_value: true,
                                        description: "Open the page in the browser (macOS, not on CI)")

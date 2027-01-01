@@ -15,7 +15,7 @@ fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App
 Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
 
 ```ruby
-gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.4.0"
+gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.5.0"
 ```
 
 If your `Gemfile` doesn't load the Pluginfile yet, add:
@@ -57,15 +57,36 @@ store_listing_preview(
 )
 ```
 
+## Your app among the others
+
+Give the searches you care about, and the App Store screens show the apps that are really there, with yours at its place:
+
+```ruby
+store_listing_preview(
+  app_identifier: "com.example.fernly", # default: the one in your Appfile
+  search_terms: { "en-US" => ["plant care", "watering reminder"], "de-DE" => ["pflanzen gießen"] },
+  competitors: ["id123456789"] # optional: apps you choose yourself
+)
+```
+
+A list instead of a hash counts for every language. Each language looks in its own country's store; pick the search above the device. Apple fills up searches with few results with well-known apps, so use words in the store's language.
+
+- The results come from Apple's public [Search API](https://performance-partners.apple.com/search-api). It has no subtitles (a grey bar), and its order can differ a little from the one on a device. It doesn't tell who advertises: next to your ad you see the normal results.
+- Google has no such API, so Google Play's other apps stay grey.
+- Apple allows about 20 searches a minute. Answers are kept for a day and pictures for good, in `~/.fastlane/store_listing_preview`; you can delete that folder at any time.
+- **Don't publish the page.** It then has other developers' icons and screenshots in it, and Apple's terms only let you use those to promote the apps they belong to.
+
 ## What you can look at
 
 | | App Store | Google Play |
 |---|---|---|
 | Screens | Product page, search results | Store listing, About this app, search results, feature graphic in a collection |
+| Ads | In search results, on the Search tab, on the Today tab (iPhone only), on other apps’ pages | |
 | Devices | iPhone 6.9″, 6.3″, 4.7″ and Duo, iPad 13″ and 11″, web | Phone, small phone, 7″ and 10″ tablet, web |
 | Other screenshots | Mac, Apple Watch, Apple TV, Vision and iMessage: under the device line on the page | TV and watch: tabs on the web page |
 
 - **All content** lists every text with its length and limit, including what customers never see (keywords), and every image at its size.
+- **Ads:** how the listing looks as an Apple Ads placement, after the pictures in Apple’s help of December 2026. Apple may use a custom product page’s screenshots instead (the Today tab always does); those aren’t in the files, so you see the normal ones.
 - **Languages:** the stores' own words are translated for Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Portuguese and Spanish; elsewhere they are English. That goes for known categories too, except Arabic ones in the App Store. Arabic, Hebrew, Persian and Urdu run from right to left.
 - **Missing screenshots:** the page shows what a customer would get instead (another size, or the primary language) and says so.
 - **Checks:** texts that are too long, wrong screenshot sizes, too many screenshots and unreadable images are shown on the page and in the terminal.
@@ -86,6 +107,8 @@ store_listing_preview(
 | `ios_icon_path` | the Google Play icon | The App Store takes its icon from the build |
 | `developer_name`, `category`, `price`, `in_app_purchases` | | Shown on the page; not part of the listing files. Give the category in English |
 | `android_category` | `category` | When Google Play's name differs, such as Tools for Utilities |
+| `search_terms`, `competitors` | | See [Your app among the others](#your-app-among-the-others) |
+| `app_identifier` | the Appfile's | Your bundle id, to find your place in the results |
 | `output_path` | `fastlane/store_listing_preview` | Must be empty or an earlier preview |
 | `open` | `true` | Open the browser (macOS, never on CI) |
 

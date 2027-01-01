@@ -47,7 +47,16 @@ function carousel(images, { portrait, landscape, radius, cls = '' }) {
 
 const APP_STORE = {
   views: [['page', 'Product page'], ['search', 'Search results']],
+  ads: [['adSearch', 'In search results'], ['adTab', 'On the Search tab'], ['adToday', 'On the Today tab'], ['adProduct', 'On other apps’ pages']],
+  /** The screens with other apps on them */
+  neighbours: ['search', 'adSearch', 'adTab', 'adProduct'],
+  /** The website has no ads, and Today ads are only on iPhone */
+  shows(view, device) {
+    if (view === 'adToday') return device.kind === 'phone';
+    return device.kind !== 'web' || !this.ads.some(([id]) => id === view);
+  },
   render(view, listing, device) {
+    if (this.ads.some(([id]) => id === view)) return this[view](listing, device);
     if (device.kind === 'web') return this.web(view, listing);
     return view === 'search' ? this.search(listing, device) : this.page(listing, device);
   },
@@ -123,14 +132,40 @@ const APP_STORE = {
       this.lower(listing), this.tabs(listing, 'apps'));
   },
 
+  stars(rating) { return h('span', { cls: 'star-line', style: { '--part': `${rating * 20}%` } }, '★★★★★'); },
+
+  /** An app from Apple's Search API, which has everything but the subtitle */
+  otherHead(app, language, { stars = false } = {}) {
+    const count = app.ratings ? new Intl.NumberFormat(language, { notation: 'compact' }).format(app.ratings) : '';
+    return h('div', { cls: 'result-head app-row' }, h('img', { cls: 'app-icon', src: app.icon ? app.icon.src : '', alt: '', style: { width: '64px', height: '64px', 'border-radius': '14.4px' } }),
+      h('div', {}, h('b', { dir: 'auto' }, app.name), h('p', { cls: 'sub' }, bars(110, 8)), stars ? h('small', { cls: 'other-stars' }, this.stars(app.rating || 0), count) : null),
+      h('div', { cls: 'result-get' }, h('span', { cls: 'get' }, app.price || word(language, 'get'))));
+  },
+  otherCard(app, listing, width, { web = false, tablet = false } = {}) {
+    const images = tablet && app.ipad.length ? app.ipad : app.iphone.length ? app.iphone : app.ipad;
+    const landscape = images[0] && images[0].w > images[0].h;
+    return h('div', { cls: `ios-result ${web ? '' : 'ios-app'}` }, this.otherHead(app, listing.language, { stars: true }),
+      web ? null : this.facts(categoryName('ios', listing.language, app.category), app.developer),
+      images.length ? carousel(landscape ? images.slice(0, 1) : images, { portrait: (width - 16) / 3, landscape: width, radius: 14, cls: 'fixed' }) : null);
+  },
+  facts(category, developer) {
+    return h('div', { cls: 'result-facts' }, h('span', {}, icon('category', 14, 1.8), category || bars(50, 8)), h('span', {}, icon('person', 14, 1.8), developer || bars(70, 8)));
+  },
+
+  /** Rows of other apps: real ones if there are, else grey */
+  otherRows(apps, language, count) {
+    return apps.length ? apps.slice(0, count).map((app) => h('div', { cls: 'ios-app' }, this.otherHead(app, language))) : [this.ghostRow(), this.ghostRow()];
+  },
+
   /** What Apple shows in results: the first three portrait screenshots, or one landscape */
-  searchCard(listing, images, width) {
+  searchCard(listing, images, width, { web = false, ad = false } = {}) {
     const landscape = images[0] && images[0].w > images[0].h;
     const shown = landscape ? images.slice(0, 1) : images.slice(0, 3);
-    return h('div', { cls: 'ios-result' },
+    return h('div', { cls: `ios-result ${web ? '' : 'ios-app'}` },
       h('div', { cls: 'result-head' }, appIcon(listing, 64, 0.225),
-        h('div', {}, h('b', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, listing.text('subtitle') || missing('subtitle')), h('small', { cls: 'stars' }, '★★★★★ ', bars(30, 8))),
+        h('div', {}, h('b', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, ad ? this.adLabel(listing) : null, listing.text('subtitle') || missing('subtitle')), h('small', { cls: 'stars' }, '★★★★★ ', bars(30, 8))),
         h('div', { cls: 'result-get' }, this.getButton(listing), DATA.app.inAppPurchases ? h('small', {}, word(listing.language, 'iap')) : null)),
+      web ? null : this.facts(listing.category, DATA.app.developer),
       shown.length ? carousel(shown, { portrait: (width - 16) / 3, landscape: width, radius: 14, cls: 'fixed' }) : h('div', { cls: 'no-shots' }, 'No screenshots'));
   },
 
@@ -139,15 +174,100 @@ const APP_STORE = {
     return h('div', { cls: 'ios-result ghost', 'aria-hidden': 'true' }, h('div', { cls: 'result-head' }, bars(64, 64), h('div', {}, bars(130, 14), bars(90, 10)), bars(66, 30)), h('div', { cls: 'ghost-shots' }, [1, 2, 3].map(() => bars((width - 16) / 3, width * 0.65))));
   },
 
-  search(listing, device) {
+  adLabel(listing) { return h('span', { cls: 'ad-label' }, word(listing.language, 'ad')); },
+
+  /** The app in a list: only icon, name and subtitle */
+  adRow(listing) {
+    return h('div', { cls: 'result-head ios-app app-row' }, appIcon(listing, 64, 0.225),
+      h('div', {}, h('b', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, listing.text('subtitle') || missing('subtitle')), h('span', {}, this.adLabel(listing))),
+      h('div', { cls: 'result-get' }, this.getButton(listing), DATA.app.inAppPurchases ? h('small', {}, word(listing.language, 'iap')) : null));
+  },
+  ghostRow() { return h('div', { cls: 'result-head app-row ghost', 'aria-hidden': 'true' }, bars(64, 64), h('div', {}, bars(130, 14), bars(90, 10)), bars(66, 30)); },
+
+  screen(device, cls, ...children) {
+    return h('div', { cls: `ios ${cls} ${device.w > 600 ? 'ios-wide' : ''} ${device.kind === 'phone' ? 'ios-phone' : ''}` }, statusBar(device), children);
+  },
+  title(listing, key) { return h('div', { cls: 'ios-big' }, h('h1', {}, word(listing.language, key)), h('span', { cls: 'glass' }, icon('person', 22, 1.8))); },
+  heading(name) { return h('h2', { cls: 'ios-more' }, name, icon('forward', 15, 3)); },
+
+  /** Found with the first keyword, because people who see an ad rarely typed the app's name */
+  adSearch(listing, device) {
+    const found = currentSearch();
+    listing.notes.add(`${found && found.term ? '' : 'The search is the first keyword. '}Apple decides where in the results the ad appears; it can also be further down. It uses these screenshots, unless you choose a custom product page for the ad.`);
+    return this.search(listing, device, { ad: true, query: listing.text('keywords').split(/[,،、，]/)[0].trim() });
+  },
+
+  adTab(listing, device) {
+    const apps = this.others(listing);
+    listing.notes.add('This ad shows only the icon, name and subtitle.');
+    return this.screen(device, '', this.title(listing, 'search'),
+      h('div', { cls: 'searchbox hint' }, icon('search', 18), h('span', {}, word(listing.language, 'searchField')), h('span', { cls: 'end' }, icon('mic', 18))),
+      h('div', { cls: 'ios-block' }, this.heading(word(listing.language, 'suggested')), h('div', { cls: 'app-rows' }, this.adRow(listing), this.otherRows(apps, listing.language, 2))),
+      h('div', { cls: 'ios-block' }, this.heading(word(listing.language, 'browse')), h('div', { cls: 'tiles ghost', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map(() => h('i', {})))),
+      this.tabs(listing, 'search'));
+  },
+
+  adToday(listing, device) {
+    listing.notes.add('Today ads need a custom product page. Its screenshots move behind the icon; these are the normal ones. Apple picks the colors from the icon, here they are an approximation.');
+    const { images } = listing.screenshots(device);
+    const image = listing.appIcon;
+    const story = () => h('div', { cls: 'story ghost', 'aria-hidden': 'true', style: { height: `${Math.max(180, Math.min(395, device.h - 480))}px` } }, bars(70, 10), bars(220, 22), bars(160, 10));
+    // Twice the same, so the row can move on without an end
+    const row = images.length ? [...images, ...images, ...images, ...images].slice(0, Math.max(8, images.length * 2)) : [];
+    return this.screen(device, 'ios-today', this.title(listing, 'today'),
+      h('div', { cls: 'stories' }, story(),
+        h('div', { cls: 'today-ad' }, h('div', { cls: 'today-back' }, image ? h('img', { cls: 'today-color', src: image.src, alt: '' }) : null,
+          h('div', { cls: 'today-shots', 'aria-hidden': 'true' }, h('div', {}, row.map(({ src, w, h: height }) => h('img', { src, alt: '', style: { 'aspect-ratio': `${w} / ${height}` } })))),
+          h('i', { cls: 'today-shade' })), appIcon(listing, 76, 0.225),
+          h('div', { cls: 'result-head' }, h('div', {}, h('b', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, this.adLabel(listing), listing.text('subtitle') || missing('subtitle'))), this.getButton(listing))),
+        story()),
+      this.tabs(listing, 'today'));
+  },
+
+  /** The end of somebody else's page */
+  adProduct(listing, device) {
+    const { language } = listing;
+    // The first one is the app whose page this is
+    const [other, ...apps] = this.others(listing);
+    listing.notes.add('At the bottom of other apps’ pages, except in mainland China. This ad shows only the icon, name and subtitle.');
+    const row = (key, width, value) => h('div', { cls: 'row' }, h('span', {}, word(language, key)), h('span', { cls: 'end' }, value || bars(width)));
+    return this.screen(device, '', h('div', { cls: 'ios-nav other-app' }, h('span', { cls: 'glass' }, icon('back', 20, 2.4)), other && other.icon ? h('img', { cls: 'app-icon', src: other.icon.src, alt: other.name, style: { width: '34px', height: '34px', 'border-radius': '8px' } }) : bars(34, 34), h('span', { cls: 'get' }, (other && other.price) || word(language, 'get'))),
+      h('div', { cls: 'ios-block' }, h('h2', {}, word(language, 'information')), row('seller', 90, other && other.developer), row('category', 60, other && categoryName('ios', language, other.category)), row('age', 30), ['website', 'privacyPolicy'].map((key) => h('div', { cls: 'row link' }, word(language, key)))),
+      h('div', { cls: 'ios-block' }, this.heading(word(language, 'alsoLike')), h('div', { cls: 'app-rows' }, this.adRow(listing), this.otherRows(apps, language, 2))),
+      this.tabs(listing, 'apps'));
+  },
+
+  /** The chosen search's apps, for screens where Apple picks them some other way */
+  others(listing) {
+    const found = currentSearch();
+    if (found && found.term) listing.notes.add(`Apple chooses the other apps here in its own way; these are results for “${found.term}” in the ${found.country} store.`);
+    return found ? found.apps : [];
+  },
+
+  /** Your app among the others, where it is now, or first if it isn't there */
+  results(listing, own, width, { ad = false, web = false, tablet = false } = {}) {
+    const found = currentSearch();
+    if (!found) return [own, this.ghost(width), tablet || web ? [this.ghost(width), this.ghost(width)] : null];
+    const cards = found.apps.map((app) => this.otherCard(app, listing, width, { web, tablet }));
+    const { term, country, position, lookedAt } = found;
+    const placed = !ad && Number.isInteger(position) && position <= cards.length;
+    if (term && !ad) {
+      listing.notes.add(Number.isInteger(position)
+        ? `“${term}” in the ${country} store: your app is number ${position + 1} now${placed ? '' : ', but shown first here'}. The order on a device can differ a little.`
+        : `“${term}” in the ${country} store: your app wasn’t found in the first ${lookedAt}, so it’s shown first here.`);
+    }
+    cards.splice(placed ? position : 0, 0, own);
+    return cards;
+  },
+
+  search(listing, device, { ad = false, query = '' } = {}) {
     const tablet = device.w > 600;
     const { images } = listing.screenshots(device);
     const inner = device.w - (tablet ? 80 : 40);
     const width = tablet ? (inner - 28) / 2 : inner;
-    const empty = () => this.ghost(width);
     return h('div', { cls: `ios ios-search ${tablet ? 'ios-wide' : ''} ${device.kind === 'phone' ? 'ios-phone' : ''}` }, statusBar(device),
-      h('div', { cls: 'searchbox' }, icon('search', 18), listing.text('name').split(/[:\-–—]/)[0].trim() || word(listing.language, 'search')),
-      h('div', { cls: 'results' }, this.searchCard(listing, images, width), empty(), tablet ? [empty(), empty()] : null),
+      h('div', { cls: 'searchbox' }, icon('search', 18), (currentSearch() || {}).term || query || listing.text('name').split(/[:\-–—]/)[0].trim() || word(listing.language, 'search')),
+      h('div', { cls: 'results' }, this.results(listing, this.searchCard(listing, images, width, { ad }), width, { ad, tablet })),
       this.tabs(listing, 'search'));
   },
 
@@ -155,9 +275,9 @@ const APP_STORE = {
     const { language } = listing;
     const platforms = listing.platforms;
     const first = platforms[0];
-    const side = h('aside', {}, h('b', {}, 'App Store'), h('div', { cls: 'searchbox' }, icon('search', 14), word(language, 'search')), ['today', 'games', 'apps', 'arcade'].map((key) => h('span', {}, icon(key, 16, 1.8), word(language, key))));
+    const side = h('aside', {}, h('b', {}, 'App Store'), h('div', { cls: 'searchbox' }, icon('search', 14), (view === 'search' && (currentSearch() || {}).term) || word(language, 'search')), ['today', 'games', 'apps', 'arcade'].map((key) => h('span', {}, icon(key, 16, 1.8), word(language, key))));
     if (view === 'search') {
-      return h('div', { cls: 'ios ios-web' }, side, h('div', { cls: 'web-main' }, h('div', { cls: 'web-results' }, this.searchCard(listing, first ? first[2] : [], 450), [1, 2, 3].map(() => this.ghost(450)))));
+      return h('div', { cls: 'ios ios-web' }, side, h('div', { cls: 'web-main' }, h('div', { cls: 'web-results' }, this.results(listing, this.searchCard(listing, first ? first[2] : [], 450, { web: true }), 450, { web: true }))));
     }
     const image = listing.appIcon;
     const sizes = { portrait: 228, landscape: 470, radius: 20 };

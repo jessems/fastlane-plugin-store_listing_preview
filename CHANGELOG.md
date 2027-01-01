@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+
+New: the App Store listing as an ad, in search results, on the Search tab, on the Today tab and on other apps’ pages.
+
+New: other apps in the App Store's search results and ads. `search_terms` shows the real results for your searches with your app at its place, and `competitors` the apps you choose.
+
+Changed: search results on iPhone and iPad look like the current App Store, with a grey button and a line with the category and developer.
+
+Fixed: the device could be a little too large for the window until you switched to another screen.
+
 ## 0.4.0
 
 New: zoom, from 25% to 400%. Use the buttons at the bottom, `+` and `-`, a pinch, or ctrl/⌘ with the wheel; `0` fits the window again and `A` is the actual size. Drag to move around when it doesn't fit. The address keeps the zoom; links with the old "actual size" still work.

@@ -13,19 +13,27 @@ let state = readHash();
 let layoutCallbacks = [];
 function afterLayout(callback) { layoutCallbacks.push(callback); }
 
+/** What was searched in the App Store for a language: [{ term, country, position, apps }] */
+function searchesFor(store, language) { return (DATA.stores[store].searches || {})[language] || []; }
+function searchId({ term }) { return term || 'chosen'; }
+function currentSearch() { return searchesFor(state.store, state.language).find((found) => searchId(found) === state.search) || null; }
+
 /** The choices are kept in the address, so a link or reload opens the same screen. */
 function readHash() {
   const query = new URLSearchParams(location.hash.slice(1));
-  return complete({ store: query.get('store'), view: query.get('view'), device: query.get('device'), language: query.get('language'), version: query.get('version'), zoom: query.has('actual') ? 100 : Number(query.get('zoom')), ...Object.fromEntries(FLAGS.map((key) => [key, query.has(key)])) });
+  return complete({ store: query.get('store'), view: query.get('view'), device: query.get('device'), language: query.get('language'), version: query.get('version'), search: query.get('search'), zoom: query.has('actual') ? 100 : Number(query.get('zoom')), ...Object.fromEntries(FLAGS.map((key) => [key, query.has(key)])) });
 }
+
+/** The devices that have this screen. */
+function devicesFor(store, view) { return DEVICES[store].filter((device) => !STORES[store][1].shows || STORES[store][1].shows(view, device)); }
 
 /** Replaces anything that doesn't exist (in this store) by the nearest choice. */
 function complete(next) {
   if (!storeIds.includes(next.store)) next.store = storeIds[0];
   const { current, compare } = DATA.stores[next.store];
-  const views = [...STORES[next.store][1].views.map(([id]) => id), 'content'];
+  const views = [...STORES[next.store][1].views, ...STORES[next.store][1].ads || []].map(([id]) => id).concat('content');
   if (!views.includes(next.view)) next.view = 'page';
-  const devices = DEVICES[next.store];
+  const devices = devicesFor(next.store, next.view);
   if (!devices.some(({ id }) => id === next.device)) {
     const old = Object.values(DEVICES).flat().find(({ id }) => id === next.device);
     next.device = (devices.find(({ kind }) => old && kind === old.kind) || devices[0]).id;
@@ -35,6 +43,9 @@ function complete(next) {
     const base = (next.language || '').split('-')[0];
     next.language = languages.find((code) => base && code.split('-')[0] === base) || current.primary;
   }
+  const searches = searchesFor(next.store, next.language).map(searchId);
+  // The choice comes back after a language without it
+  if (searches.length && !searches.includes(next.search)) next.search = searches[0];
   next.zoom = next.zoom > 0 ? Math.min(400, Math.max(25, next.zoom)) : null;
   if (!compare || !['compare', 'both'].includes(next.version)) next.version = 'current';
   return next;
@@ -44,6 +55,7 @@ function complete(next) {
 function remember() {
   const query = new URLSearchParams({ store: state.store, view: state.view, device: state.device, language: state.language });
   if (state.version !== 'current') query.set('version', state.version);
+  if (state.search) query.set('search', state.search);
   if (state.zoom) query.set('zoom', Math.round(state.zoom));
   for (const key of FLAGS) if (state[key]) query.set(key, '');
   history.replaceState(null, '', `#${query}`);
@@ -114,6 +126,8 @@ function renderSide() {
       changed ? h('span', { cls: 'mark lamp', title: 'Changed' }, h('span', { cls: 'hidden' }, 'changed')) : null,
       h('span', { cls: 'code' }, code === current.primary ? `primary · ${code}` : code));
   };
+  const screen = ([id, name]) => choice('view', id, id === state.view, () => setState({ view: id }), { cls: 'screen' }, icon(id, 19, 1.6), name);
+  const { views, ads } = STORES[store][1];
   const list = h('div', { cls: 'languages', role: 'group', 'aria-label': 'Language' }, codes.map(row));
   const filter = () => { for (const item of list.children) item.hidden = !item.dataset.find.includes(languageFilter.toLowerCase()); };
   filter();
@@ -124,7 +138,7 @@ function renderSide() {
     h('div', { cls: 'app' }, image ? h('img', { src: image.src, alt: '' }) : h('span', { cls: 'app-blank' }),
       h('div', {}, h('h1', { dir: 'auto' }, (listing.text('name') || listing.text('title') || 'Your app')), h('p', {}, DATA.app.developer || 'Store listing preview'))),
     storeIds.length > 1 ? segmented('store', 'Store', storeIds.map((id) => [id, STORES[id][0]]), store, (id) => setState({ store: id })) : h('p', { cls: 'only-store' }, STORES[store][0]),
-    h('div', { cls: 'screens', role: 'group', 'aria-label': 'Screen' }, [...STORES[store][1].views, ['content', 'All content']].map(([id, name]) => choice('view', id, id === state.view, () => setState({ view: id }), { cls: 'screen' }, icon(id, 19, 1.6), name))),
+    h('div', { cls: 'screens', role: 'group', 'aria-label': 'Screen' }, [...views, ['content', 'All content']].map(screen), ads ? [h('h2', { id: 'ads' }, 'As an ad'), h('div', { cls: 'ads', role: 'group', 'aria-labelledby': 'ads' }, ads.map(screen))] : null),
     h('div', { cls: 'languages-head' }, h('h2', {}, codes.length > 1 ? `${codes.length} languages` : 'Language'), codes.length > 1 ? h('span', { cls: 'keys', title: 'The arrow keys go through the languages' }, h('kbd', {}, '←'), h('kbd', {}, '→')) : null),
     codes.length > 12 ? h('input', { type: 'search', placeholder: 'Find a language', 'aria-label': 'Find a language', value: languageFilter, 'data-key': 'filter', oninput: (event) => { languageFilter = event.target.value; filter(); } }) : '',
     list,
@@ -148,18 +162,26 @@ function renderSide() {
 
 /** The devices as little silhouettes, drawn to one scale. */
 function devicePicker() {
-  return h('div', { cls: 'devices', role: 'group', 'aria-label': 'Device' }, DEVICES[state.store].map(({ id, name, w, h: height, kind }) => {
+  return h('div', { cls: 'devices', role: 'group', 'aria-label': 'Device' }, devicesFor(state.store, state.view).map(({ id, name, w, h: height, kind }) => {
     const scale = kind === 'web' ? 0.029 : 0.0262;
     return choice('device', id, id === state.device, () => setState({ device: id }), { cls: 'device-choice', title: name },
       h('i', { cls: `shape ${kind}`, style: { width: `${w * scale}px`, height: `${height * scale}px` } }), h('span', {}, name.replace(', computer', '').replace(/iPhone Duo \((\w+)\)/, 'Duo $1')));
   }));
 }
 
+/** Whose neighbours to show, on the screens that have any */
+function searchPicker() {
+  const searches = searchesFor(state.store, state.language);
+  if (!searches.length || !(STORES[state.store][1].neighbours || []).includes(state.view)) return '';
+  return h('label', { cls: 'search-picker', title: 'Show the App Store’s results for' }, icon('search', 15, 2), h('span', { cls: 'hidden' }, 'Results for'),
+    h('select', { 'data-key': 'search', onchange: (event) => setState({ search: event.target.value }) }, searches.map((found) => h('option', { value: searchId(found), selected: searchId(found) === state.search }, found.term || 'Chosen apps'))), icon('down', 13, 2.4));
+}
+
 function renderTools() {
   const { compare } = DATA.stores[state.store];
   const device = DEVICES[state.store].find(({ id }) => id === state.device);
   document.getElementById('tools').hidden = state.view === 'content';
-  document.getElementById('tools').replaceChildren(devicePicker(), h('div', { cls: 'tools-end' },
+  document.getElementById('tools').replaceChildren(devicePicker(), h('div', { cls: 'tools-end' }, searchPicker(),
     compare ? segmented('version', 'Version', [['current', 'New'], ['compare', DATA.compareLabel], ['both', 'Side by side']], state.version, (version) => setState({ version })) : '',
     h('div', { cls: 'toggles' }, toggle('dark', state.dark ? 'sun' : 'moon', 'Dark appearance', 'D'), device.kind === 'web' ? '' : toggle('rotated', 'rotate', 'Turn the device', 'R'),
       toggle('full', 'long', 'Whole page, without scrolling', 'F'))));
@@ -399,7 +421,7 @@ function openViewer(images, index, origin) {
 
 const SHORTCUTS = { d: 'dark', r: 'rotated', f: 'full' };
 document.addEventListener('keydown', (event) => {
-  if (document.getElementById('viewer').open || event.target.closest('input') || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (document.getElementById('viewer').open || event.target.closest('input, select') || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.key === 'ArrowLeft') stepLanguage(-1);
   if (event.key === 'ArrowRight') stepLanguage(1);
   if (event.key === '+' || event.key === '=') zoomTo(zoomStep(1));
@@ -414,5 +436,7 @@ let resizing;
 window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => render(true), 150); });
 zoomByHand(document.getElementById('stage'));
 render();
+// The notes may take more lines in the page's own letters
+document.fonts.ready.then(() => { if (state.view !== 'content' && showing) fit(); });
 document.body.classList.add('arriving');
 setTimeout(() => document.body.classList.remove('arriving'), 1200);
