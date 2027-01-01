@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+Changed: languages have their own bar above the screens, with arrows to go through them. Click the name for the whole list, which now gets the full height of the sidebar.
+
 ## 0.6.0
 
 New: for the apps in `competitors`, also the subtitle, the number of ratings per star and in-app purchases, from their App Store pages.

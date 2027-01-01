@@ -110,6 +110,24 @@ function stepLanguage(step) {
 }
 
 let languageFilter = '';
+let picking = false; // the languages are open, in the place of the screens
+const narrow = matchMedia('(max-width: 820px)');
+function pickLanguage(open) {
+  picking = open;
+  languageFilter = '';
+  renderSide();
+  const side = document.getElementById('side');
+  side.querySelector(open ? '#languages [aria-pressed=true]' : '[data-key=languages]').focus({ preventScroll: true });
+}
+/** Up and down go through the open list */
+function walkList(event) {
+  const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!by) return;
+  event.preventDefault();
+  const rows = [...event.currentTarget.children].filter((item) => !item.hidden);
+  const next = rows[rows.indexOf(document.activeElement) + by];
+  if (next) next.focus();
+}
 function renderSide() {
   const { store, language } = state;
   const { current } = DATA.stores[store];
@@ -117,21 +135,31 @@ function renderSide() {
   const image = listing.appIcon;
   const codes = languagesOf(store);
 
-  const row = (code) => {
-    const problems = current.languages[code] ? current.languages[code].problems.length : 0;
-    const changed = changesIn(store, code).length > 0;
+  const ownName = (code, style) => {
     // "English" is enough when there is only one kind of English
     const base = code.split('-')[0];
-    const own = languageName(codes.filter((other) => other.split('-')[0] === base).length > 1 ? code : base, true);
-    return choice('language', code, code === language, () => setState({ language: code }), { cls: 'language', title: `${languageName(code)} (${code})`, 'data-find': `${own} ${languageName(code)} ${code}`.toLowerCase() },
-      h('span', { lang: code, dir: 'auto', cls: 'language-name' }, own.charAt(0).toLocaleUpperCase(code) + own.slice(1)),
+    const own = languageName(codes.filter((other) => other.split('-')[0] === base).length > 1 ? code : base, true, style);
+    return own.charAt(0).toLocaleUpperCase(code) + own.slice(1);
+  };
+  const named = (code, style) => {
+    const problems = current.languages[code] ? current.languages[code].problems.length : 0;
+    const changed = changesIn(store, code).length > 0;
+    return [h('span', { lang: code, dir: 'auto', cls: 'language-name' }, ownName(code, style)),
       problems ? h('span', { cls: 'mark warn', title: `${problems} to check` }, icon('warn', 15, 2), h('span', { cls: 'hidden' }, `${problems} to check`)) : null,
       changed ? h('span', { cls: 'mark lamp', title: 'Changed' }, h('span', { cls: 'hidden' }, 'changed')) : null,
-      h('span', { cls: 'code' }, code === current.primary ? `primary · ${code}` : code));
+    ];
   };
+  // On a phone the list covers the preview, so a choice closes it
+  const pick = (code) => { if (narrow.matches) picking = false; setState({ language: code }); };
+  const row = (code) => choice('language', code, code === language, () => pick(code), { cls: 'language', title: `${languageName(code)} (${code})`, 'data-find': `${ownName(code)} ${languageName(code)} ${code}`.toLowerCase() }, named(code), h('span', { cls: 'code' }, code === current.primary ? 'primary' : code));
+  const several = codes.length > 1, open = picking && several;
+  const step = (by, glyph, name) => h('button', { cls: 'step', 'data-key': `language-${glyph}`, 'aria-label': name, title: `${name} (arrow keys)`, onclick: () => stepLanguage(by) }, icon(glyph, 17, 2));
+  const bar = h('div', { cls: 'language-bar', role: 'group', 'aria-label': 'Language' }, several ? [
+    h('button', { cls: 'language-now', 'data-key': 'languages', 'aria-expanded': String(open), 'aria-controls': 'languages', title: open ? 'Back to the screens' : `All ${codes.length} languages`, onclick: () => pickLanguage(!picking) }, named(language, 'short'), icon('down', 15, 2.2)),
+    step(-1, 'back', 'Previous language'), step(1, 'forward', 'Next language')] : h('div', { cls: 'language-now' }, named(language)));
   const screen = ([id, name]) => choice('view', id, id === state.view, () => setState({ view: id }), { cls: 'screen' }, icon(id, 19, 1.6), name);
   const { views, ads } = STORES[store][1];
-  const list = h('div', { cls: 'languages', role: 'group', 'aria-label': 'Language' }, codes.map(row));
+  const list = h('div', { cls: 'languages', id: 'languages', role: 'group', 'aria-label': 'All languages', hidden: !open, onkeydown: walkList }, codes.map(row));
   const filter = () => { for (const item of list.children) item.hidden = !item.dataset.find.includes(languageFilter.toLowerCase()); };
   filter();
 
@@ -141,18 +169,16 @@ function renderSide() {
     h('div', { cls: 'app' }, image ? h('img', { src: image.src, alt: '' }) : h('span', { cls: 'app-blank' }),
       h('div', {}, h('h1', { dir: 'auto' }, (listing.text('name') || listing.text('title') || 'Your app')), h('p', {}, DATA.app.developer || 'Store listing preview'))),
     storeIds.length > 1 ? segmented('store', 'Store', storeIds.map((id) => [id, STORES[id][0]]), store, (id) => setState({ store: id })) : h('p', { cls: 'only-store' }, STORES[store][0]),
-    h('div', { cls: 'screens', role: 'group', 'aria-label': 'Screen' }, [...views, ['content', 'All content'], ...hasCompetitors(store) ? [['competitors', 'Competitors']] : []].map(screen), ads ? [h('h2', { id: 'ads' }, 'As an ad'), h('div', { cls: 'ads', role: 'group', 'aria-labelledby': 'ads' }, ads.map(screen))] : null),
-    h('div', { cls: 'languages-head' }, h('h2', {}, codes.length > 1 ? `${codes.length} languages` : 'Language'), codes.length > 1 ? h('span', { cls: 'keys', title: 'The arrow keys go through the languages' }, h('kbd', {}, '←'), h('kbd', {}, '→')) : null),
-    codes.length > 12 ? h('input', { type: 'search', placeholder: 'Find a language', 'aria-label': 'Find a language', value: languageFilter, 'data-key': 'filter', oninput: (event) => { languageFilter = event.target.value; filter(); } }) : '',
+    bar,
+    open ? '' : h('div', { cls: 'screens', role: 'group', 'aria-label': 'Screen' }, [...views, ['content', 'All content'], ...hasCompetitors(store) ? [['competitors', 'Competitors']] : []].map(screen), ads ? [h('h2', { id: 'ads' }, 'As an ad'), h('div', { cls: 'ads', role: 'group', 'aria-labelledby': 'ads' }, ads.map(screen))] : null),
+    open && codes.length > 12 ? h('input', { type: 'search', placeholder: 'Find a language', 'aria-label': 'Find a language', value: languageFilter, 'data-key': 'filter', oninput: (event) => { languageFilter = event.target.value; filter(); } }) : '',
     list,
     h('details', { cls: 'colophon' }, h('summary', {}, 'About this preview'), h('p', {}, 'A mock-up made with fastlane-plugin-store_listing_preview, not affiliated with Apple or Google. Grey bars stand for data that isn’t in the listing files, such as ratings and downloads. The stores change their design and test variants, so small differences are normal.')));
   list.scrollTop = scrolled;
   const chosen = list.querySelector('[aria-pressed=true]');
   if (chosen) {
     // By hand: scrollIntoView would also scroll the page on phones
-    const across = getComputedStyle(list).flexDirection === 'row';
-    if (across) list.scrollLeft = chosen.offsetLeft - (list.clientWidth - chosen.offsetWidth) / 2;
-    else if (chosen.offsetTop < list.scrollTop) list.scrollTop = chosen.offsetTop - 8;
+    if (chosen.offsetTop < list.scrollTop) list.scrollTop = chosen.offsetTop - 8;
     else if (chosen.offsetTop + chosen.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = chosen.offsetTop + chosen.offsetHeight - list.clientHeight + 8;
   }
 
@@ -424,6 +450,7 @@ function openViewer(images, index, origin) {
 
 const SHORTCUTS = { d: 'dark', r: 'rotated', f: 'full' };
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && picking && !document.getElementById('viewer').open) { pickLanguage(false); return; }
   if (document.getElementById('viewer').open || event.target.closest('input, select') || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.key === 'ArrowLeft') stepLanguage(-1);
   if (event.key === 'ArrowRight') stepLanguage(1);

@@ -99,7 +99,7 @@ Some things to know:
 - **Languages:** the stores' own words are translated for Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Portuguese and Spanish; elsewhere they are English. That goes for known categories too, except Arabic ones in the App Store. Arabic, Hebrew, Persian and Urdu run from right to left.
 - **Missing screenshots:** the page shows what a customer would get instead (another size, or the primary language) and says so.
 - **Checks:** texts that are too long, wrong screenshot sizes, too many screenshots and unreadable images are shown on the page and in the terminal.
-- **Finding your way:** the arrow keys go through the languages and keep your place on the page. `D` is dark, `R` turns the device, `F` shows the whole page. Side by side, both devices scroll together. A yellow dot marks a language that changed.
+- **Finding your way:** the arrow keys (or the arrows next to the language) go through the languages and keep your place on the page. Click the language for the whole list; `Esc` closes it. `D` is dark, `R` turns the device, `F` shows the whole page. Side by side, both devices scroll together. A yellow dot marks a language that changed.
 - **Zoom:** `+` and `-`, a pinch, or ctrl/⌘ with the wheel, up to 400%; drag to move around. `0` fits the window and `A` is the actual size. The size stays the same when you go through languages and devices.
 - **Links:** the address keeps your choices, so you can send someone the exact screen. The page is a folder with no server or outside files, so any static host will do. Mind that an unreleased listing is then public.
 

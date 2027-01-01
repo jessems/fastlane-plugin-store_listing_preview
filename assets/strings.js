@@ -51,10 +51,10 @@ function word(language, key) { return (STRINGS[wordLanguage(language)] || STRING
 
 const isRtl = (language) => /^(ar|he|iw|fa|ur)\b/.test(language);
 
-/** In English, or in the language itself with `own`. */
-function languageName(code, own = false) {
+/** In English, or in the language itself with `own`; 'short' is English (UK). */
+function languageName(code, own = false, style = 'long') {
   try {
-    const name = new Intl.DisplayNames([own ? code : 'en'], { type: 'language', languageDisplay: 'standard' }).of(code);
+    const name = new Intl.DisplayNames([own ? code : 'en'], { type: 'language', languageDisplay: 'standard', style }).of(code);
     return name && name !== code ? name : code;
   } catch { return code; }
 }
