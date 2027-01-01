@@ -81,7 +81,7 @@
 .ios-app .get { background: var(--fill); color: var(--blue); }
 .result-facts { display: flex; gap: 20px; min-width: 0; margin: -4px 0; color: var(--soft); font-size: 13px; line-height: 16px; } .result-facts span { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; } .result-facts svg { flex: none; }
 
-.other-stars { display: flex; gap: 5px; align-items: center; } .star-line { letter-spacing: 1px; color: transparent; background: linear-gradient(90deg, var(--soft) var(--part), var(--fill) 0); -webkit-background-clip: text; background-clip: text; } [dir=rtl] .star-line { background-image: linear-gradient(270deg, var(--soft) var(--part), var(--fill) 0); }
+.average { font: 700 52px/52px -apple-system, "SF Pro Display", "Helvetica Neue", Inter, sans-serif; } .other-stars { display: flex; gap: 5px; align-items: center; } .star-line { letter-spacing: 1px; color: transparent; background: linear-gradient(90deg, var(--soft) var(--part), var(--fill) 0); -webkit-background-clip: text; background-clip: text; } [dir=rtl] .star-line { background-image: linear-gradient(270deg, var(--soft) var(--part), var(--fill) 0); }
 
 /* App Store ads, after the pictures in Apple's help, December 2026 */
 .ad-label { display: inline-block; margin-inline-end: 6px; padding: 0 6px; border-radius: 4px; background: #8fbdf8; color: #fff; font-size: 11px; line-height: 16px; font-weight: 600; vertical-align: 1px; } .ios.dark .ad-label { background: #3f6fae; }

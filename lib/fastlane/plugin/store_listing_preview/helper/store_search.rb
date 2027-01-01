@@ -39,6 +39,7 @@ module Fastlane
         @cache = cache
         @calls = 0
         @found = {}
+        @ratings = {}
       end
 
       def self.country(language)
@@ -56,7 +57,25 @@ module Fastlane
         result
       end
 
+      # Your own app's ratings, which each country counts for itself
+      # @return [Hash] language => { "rating", "ratings", "country" }, without the stores that don't have the app
+      def ratings(languages)
+        return {} unless @own
+        languages.to_h { |language| [language, rating(self.class.country(language))] }.compact
+      end
+
       private
+
+      def rating(country)
+        return @ratings[country] if @ratings.key?(country)
+        remember_rating(country, ask("lookup", bundleId: @own, country: country, entity: "software") || [])
+        @ratings[country] ||= nil
+      end
+
+      def remember_rating(country, found)
+        app = found.find { |one| one["bundleId"] == @own }
+        @ratings[country] = { "rating" => app["averageUserRating"].to_f, "ratings" => app["userRatingCount"].to_i, "country" => country.upcase } if app
+      end
 
       def searches(language)
         country = self.class.country(language)
@@ -70,6 +89,7 @@ module Fastlane
         @found[[term, country]] ||= begin
           found = ask("search", term: term, country: country, entity: "software", limit: LOOKED_AT)
           return nil unless found
+          remember_rating(country, found)
           position = @own && found.index { |app| app["bundleId"] == @own }
           { "term" => term, "country" => country.upcase, "position" => position, "lookedAt" => found.count, "apps" => others(found) }
         end
@@ -114,7 +134,7 @@ module Fastlane
           rescue *PROBLEMS, KeyError, Refused => e
             @down = e.message
             kept = File.file?(file)
-            UI.important("Apple's search didn't answer (#{e.message}). #{kept ? "Showing the results of #{File.mtime(file).strftime('%F')}." : "No other apps for #{query[:term] || 'competitors'} in #{query[:country]}."}")
+            UI.important("Apple's search didn't answer (#{e.message}). #{kept ? "Showing the results of #{File.mtime(file).strftime('%F')}." : "Nothing for #{query[:term] || query[:bundleId] || 'competitors'} in #{query[:country]}."}")
             return nil unless kept
           end
         end

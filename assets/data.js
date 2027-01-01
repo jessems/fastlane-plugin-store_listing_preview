@@ -89,6 +89,9 @@ class Listing {
     this.notes = new Set();
   }
 
+  /** { rating, ratings, country } as customers see them now, if it was looked up */
+  get ratings() { return (DATA.stores[this.store].ratings || {})[this.language] || null; }
+
   text(key) { return (this.own && this.own.texts[key]) || ''; }
 
   get sets() {

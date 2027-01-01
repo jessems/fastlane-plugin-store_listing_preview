@@ -15,7 +15,7 @@ fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App
 Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
 
 ```ruby
-gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.5.0"
+gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.5.1"
 ```
 
 If your `Gemfile` doesn't load the Pluginfile yet, add:
@@ -59,7 +59,7 @@ store_listing_preview(
 
 ## Your app among the others
 
-Give the searches you care about, and the App Store screens show the apps that are really there, with yours at its place:
+Give the searches you care about, and the App Store screens show the apps that are really there, with yours at its place. Your real ratings show too, in every language, because each country counts its own:
 
 ```ruby
 store_listing_preview(
@@ -108,7 +108,7 @@ A list instead of a hash counts for every language. Each language looks in its o
 | `developer_name`, `category`, `price`, `in_app_purchases` | | Shown on the page; not part of the listing files. Give the category in English |
 | `android_category` | `category` | When Google Play's name differs, such as Tools for Utilities |
 | `search_terms`, `competitors` | | See [Your app among the others](#your-app-among-the-others) |
-| `app_identifier` | the Appfile's | Your bundle id, to find your place in the results |
+| `app_identifier` | the Appfile's | Your bundle id, to find your ratings and your place in the results |
 | `output_path` | `fastlane/store_listing_preview` | Must be empty or an earlier preview |
 | `open` | `true` | Open the browser (macOS, never on CI) |
 
@@ -118,7 +118,7 @@ Each has an environment variable: `STORE_LISTING_PREVIEW_` and the option in cap
 
 - The web pages follow sizes and colours measured on apps.apple.com and play.google.com in December 2026. The phone and tablet screens are drawn after the store apps, without exact measurements. Both stores keep changing and test variants, so treat line breaks as a good estimate.
 - Google Play's dark colours are estimates too; its website has no dark version.
-- Ratings, downloads and age ratings aren't in the listing files. They appear as grey bars, not made-up numbers.
+- Ratings, downloads and age ratings aren't in the listing files. Except for App Store ratings with `search_terms` or `competitors`, they appear as grey bars, not made-up numbers.
 - Google's typeface isn't included. Without Google Sans or Roboto on your computer, Play texts use another font.
 - Not shown: app preview videos, the App Store's product page header image, in-app events and custom product pages. fastlane doesn't keep these in the folders this plugin reads.
 

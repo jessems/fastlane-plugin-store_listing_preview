@@ -28,11 +28,13 @@ describe "the page" do
     searches = { "en-US" => [{ "term" => "plant care", "country" => "US", "position" => 1, "lookedAt" => 50, "apps" => [other["Moss"], other["Sprout"]] },
                              { "term" => "watering", "country" => "US", "position" => nil, "lookedAt" => 50, "apps" => [other["Drip"]] }] }
     page = File.join(File.dirname(@page), "searched.html")
-    File.write(page, File.read(@page).sub('"ios":{', "\"ios\":{\"searches\":#{JSON.generate(searches)},"))
+    File.write(page, File.read(@page).sub('"ios":{', "\"ios\":{\"searches\":#{JSON.generate(searches)},\"ratings\":{\"en-US\":{\"rating\":4.87,\"ratings\":39,\"country\":\"US\"},\"ja\":{\"rating\":0,\"ratings\":0,\"country\":\"JP\"}},"))
 
     results = stage_at(page, "store=ios&view=search&device=iphone&language=en-US", chrome)
     expect(results[/<div class="results">.*/m]).to match(/Moss.*Fernly.*Sprout/m) # at its own place
-    expect(results).to include("number 2 now", "12K", "Maker of Moss")
+    expect(results).to include("number 2 now", "12K", "Maker of Moss", "--part: 97.4%")
+    expect(stage_at(page, "store=ios&view=page&device=iphone&language=en-US", chrome)).to include("Ratings (39)", "4.9")
+    expect(stage_at(page, "store=ios&view=page&device=iphone&language=ja", chrome)).to include("評価 (0)", "–")
     expect(stage_at(page, "store=ios&view=search&device=ipad&language=en-US&search=watering", chrome)).to include("Drip", "found in the first 50")
     expect(stage_at(page, "store=ios&view=adSearch&device=iphone&language=en-US", chrome)[/<div class="results">.*/m]).to match(/Fernly.*Moss.*Sprout/m)
     expect(stage_at(page, "store=ios&view=adProduct&device=iphone&language=en-US", chrome)).to include("Maker of Moss", "Sprout", "in its own way")

@@ -65,12 +65,17 @@ const APP_STORE = {
     return h('span', { cls: 'get' }, DATA.app.price || word(listing.language, 'get'));
   },
 
+  count(number, language) { return new Intl.NumberFormat(language, { notation: 'compact' }).format(number); },
+  average({ rating, ratings }, language) { return ratings ? new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(rating) : '–'; },
+
   badges(listing) {
     const { language } = listing;
     const count = Object.keys(listing.source.languages).length;
+    const found = listing.ratings;
     const badge = (title, value, below) => h('div', { cls: 'badge' }, h('small', {}, title), h('b', {}, value), below);
     return h('div', { cls: 'badges' },
-      badge(word(language, 'ratings'), bars(34, 18), h('small', { cls: 'stars' }, '★★★★★')),
+      found ? badge(`${word(language, 'ratings')} (${this.count(found.ratings, language)})`, this.average(found, language), h('small', {}, this.stars(found.rating)))
+        : badge(word(language, 'ratings'), bars(34, 18), h('small', { cls: 'stars' }, '★★★★★')),
       badge(word(language, 'age'), bars(30, 18), bars(40, 8)),
       badge(word(language, 'category'), icon('category', 24, 1.6), h('small', {}, listing.category || bars(50, 8))),
       badge(word(language, 'developer'), icon('person', 24), h('small', {}, DATA.app.developer || bars(56, 8))),
@@ -98,7 +103,7 @@ const APP_STORE = {
     const row = (name, value) => h('div', { cls: 'row' }, h('span', {}, name), h('span', { cls: 'end' }, value));
     const link = (name, url) => url ? h('a', { cls: 'row link', href: safeUrl(url), target: '_blank', rel: 'noreferrer', title: url }, name) : h('div', { cls: 'row' }, name, h('span', { cls: 'end' }, missing('URL')));
     return [
-      h('section', {}, h('h2', {}, word(language, 'reviews')), h('div', { cls: 'rating' }, bars(70, 44), h('div', { cls: 'rating-bars' }, [92, 60, 34, 20, 12].map((w) => h('i', { style: { '--w': `${w}%` } }))))),
+      h('section', {}, h('h2', {}, word(language, 'reviews')), h('div', { cls: 'rating' }, listing.ratings ? h('b', { cls: 'average' }, this.average(listing.ratings, language)) : bars(70, 44), h('div', { cls: 'rating-bars' }, [92, 60, 34, 20, 12].map((w) => h('i', { style: { '--w': `${w}%` } }))))),
       h('section', {}, h('h2', {}, word(language, 'whatsNew')), notes ? clamped(notes, 3, language) : h('p', {}, missing('What’s New text'))),
       h('section', {}, h('h2', {}, word(language, 'privacy')), link(word(language, 'privacyPolicy'), listing.text('privacy_url'))),
       h('section', {}, h('h2', {}, word(language, 'information')),
@@ -134,11 +139,15 @@ const APP_STORE = {
 
   stars(rating) { return h('span', { cls: 'star-line', style: { '--part': `${rating * 20}%` } }, '★★★★★'); },
 
+  starLine(found, language) {
+    if (!found) return h('small', { cls: 'stars' }, '★★★★★ ', bars(30, 8));
+    return h('small', { cls: 'other-stars' }, this.stars(found.rating || 0), found.ratings ? this.count(found.ratings, language) : '');
+  },
+
   /** An app from Apple's Search API, which has everything but the subtitle */
   otherHead(app, language, { stars = false } = {}) {
-    const count = app.ratings ? new Intl.NumberFormat(language, { notation: 'compact' }).format(app.ratings) : '';
     return h('div', { cls: 'result-head app-row' }, h('img', { cls: 'app-icon', src: app.icon ? app.icon.src : '', alt: '', style: { width: '64px', height: '64px', 'border-radius': '14.4px' } }),
-      h('div', {}, h('b', { dir: 'auto' }, app.name), h('p', { cls: 'sub' }, bars(110, 8)), stars ? h('small', { cls: 'other-stars' }, this.stars(app.rating || 0), count) : null),
+      h('div', {}, h('b', { dir: 'auto' }, app.name), h('p', { cls: 'sub' }, bars(110, 8)), stars ? this.starLine(app, language) : null),
       h('div', { cls: 'result-get' }, h('span', { cls: 'get' }, app.price || word(language, 'get'))));
   },
   otherCard(app, listing, width, { web = false, tablet = false } = {}) {
@@ -163,7 +172,7 @@ const APP_STORE = {
     const shown = landscape ? images.slice(0, 1) : images.slice(0, 3);
     return h('div', { cls: `ios-result ${web ? '' : 'ios-app'}` },
       h('div', { cls: 'result-head' }, appIcon(listing, 64, 0.225),
-        h('div', {}, h('b', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, ad ? this.adLabel(listing) : null, listing.text('subtitle') || missing('subtitle')), h('small', { cls: 'stars' }, '★★★★★ ', bars(30, 8))),
+        h('div', {}, h('b', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, ad ? this.adLabel(listing) : null, listing.text('subtitle') || missing('subtitle')), this.starLine(listing.ratings, listing.language)),
         h('div', { cls: 'result-get' }, this.getButton(listing), DATA.app.inAppPurchases ? h('small', {}, word(listing.language, 'iap')) : null)),
       web ? null : this.facts(listing.category, DATA.app.developer),
       shown.length ? carousel(shown, { portrait: (width - 16) / 3, landscape: width, radius: 14, cls: 'fixed' }) : h('div', { cls: 'no-shots' }, 'No screenshots'));

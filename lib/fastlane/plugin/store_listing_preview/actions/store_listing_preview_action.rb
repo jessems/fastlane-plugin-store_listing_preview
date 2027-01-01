@@ -57,7 +57,9 @@ module Fastlane
       def self.add_other_apps(listing, params)
         return unless params[:search_terms] || params[:competitors]
         search = StoreListingPreview::StoreSearch.new(terms: params[:search_terms], competitors: params[:competitors], own: params[:app_identifier])
-        listing["searches"] = search.for_languages(listing["current"]["languages"].keys)
+        languages = listing["current"]["languages"].keys
+        listing["searches"] = search.for_languages(languages)
+        listing["ratings"] = search.ratings(languages)
         UI.important("The page has other developers' icons and screenshots in it, so don't publish it") unless listing["searches"].empty?
       end
 
@@ -124,7 +126,7 @@ module Fastlane
                                        description: "App Store ids of apps to show next to yours"),
           FastlaneCore::ConfigItem.new(key: :app_identifier, env_name: "STORE_LISTING_PREVIEW_APP_IDENTIFIER", optional: true,
                                        default_value: CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier), default_value_dynamic: true,
-                                       description: "Your bundle id, to find your place in the results of search_terms"),
+                                       description: "Your bundle id, to find your ratings and your place in the results of search_terms"),
           text(:output_path, "Folder for the page", File.join(FastlaneCore::FastlaneFolder.path || ".", "store_listing_preview")),
           FastlaneCore::ConfigItem.new(key: :open, env_name: "STORE_LISTING_PREVIEW_OPEN", type: Boolean, default_value: true,
                                        description: "Open the page in the browser (macOS, not on CI)")

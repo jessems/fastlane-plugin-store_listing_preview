@@ -34,6 +34,15 @@ describe Fastlane::StoreListingPreview::StoreSearch do
     expect(@asked.first).to include("term=plant+care", "country=us")
   end
 
+  it "finds your ratings per country, from the results when you are in them" do
+    it = search([app(1), app(3, averageUserRating: 4.87, userRatingCount: 39)], terms: { "en-US" => ["plants"] }, own: "com.example.app3")
+    it.for_languages(%w(en-US de-DE))
+    expect(it.ratings(%w(en-US de-DE de-CH))).to include("en-US" => { "rating" => 4.87, "ratings" => 39, "country" => "US" }, "de-DE" => include("country" => "DE"))
+    expect(@asked.grep(/lookup/).count).to eq(2) # not for the US
+    expect(search([app(1)], own: "com.example.app3").ratings(["en-US"])).to eq({})
+    expect(search([app(1)]).ratings(["en-US"])).to eq({})
+  end
+
   it "takes terms per language and asks each country once" do
     terms = { "de-DE" => ["pflanzen"], "en-US" => ["plants", "plants", " "] }
     result = search([app(1)], terms: terms).for_languages(%w(de-DE en-US ja))

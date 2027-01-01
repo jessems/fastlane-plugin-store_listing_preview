@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+New: your own App Store ratings, per country, when you use `search_terms` or `competitors`. They come from the same Apple service.
+
 ## 0.5.0
 
 New: the App Store listing as an ad, in search results, on the Search tab, on the Today tab and on other apps’ pages.
