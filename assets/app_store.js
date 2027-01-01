@@ -17,11 +17,22 @@ function statusBar(device) {
 }
 
 /** Cut off after some lines, with the store's "more" button. */
-function clamped(text, lines, language, cls = '') {
+function clamped(text, lines, language) {
   const body = h('div', { cls: 'clamp-text', style: { '-webkit-line-clamp': lines } }, text);
-  const more = h('button', { cls: 'more', onclick: () => box.classList.add('open') }, word(language, 'more'));
-  const box = h('div', { cls: `clamp ${cls}` }, body, more);
-  afterLayout(() => { if (body.scrollHeight <= body.clientHeight + 2) box.classList.add('open'); });
+  const open = () => { body.textContent = text; box.classList.add('open'); };
+  const box = h('div', { cls: 'clamp' }, body, h('button', { cls: 'more', onclick: open }, word(language, 'more')));
+  afterLayout(() => {
+    if (body.scrollHeight <= body.clientHeight + 2) { open(); return; }
+    // When the last line is an empty one between paragraphs, the browser would put a lone "…" there
+    const line = body.clientHeight / lines;
+    for (const gap of text.matchAll(/\n\s*\n/g)) {
+      body.textContent = text.slice(0, gap.index);
+      const used = Math.round(body.scrollHeight / line);
+      if (used === lines - 1) { body.textContent += '\n\u00a0'; return; }
+      if (used >= lines) break;
+    }
+    body.textContent = text;
+  });
   return box;
 }
 
@@ -52,7 +63,7 @@ const APP_STORE = {
     return h('div', { cls: 'badges' },
       badge(word(language, 'ratings'), bars(34, 18), h('small', { cls: 'stars' }, '★★★★★')),
       badge(word(language, 'age'), bars(30, 18), bars(40, 8)),
-      badge(word(language, 'category'), icon('category', 24, 1.6), h('small', {}, DATA.app.category || bars(50, 8))),
+      badge(word(language, 'category'), icon('category', 24, 1.6), h('small', {}, listing.category || bars(50, 8))),
       badge(word(language, 'developer'), icon('person', 24), h('small', {}, DATA.app.developer || bars(56, 8))),
       badge(word(language, 'language'), language.split('-')[0].toUpperCase(), h('small', {}, count > 1 ? `+ ${count - 1}` : '')));
   },
@@ -83,7 +94,7 @@ const APP_STORE = {
       h('section', {}, h('h2', {}, word(language, 'privacy')), link(word(language, 'privacyPolicy'), listing.text('privacy_url'))),
       h('section', {}, h('h2', {}, word(language, 'information')),
         row(word(language, 'seller'), DATA.app.developer || bars(90)),
-        row(word(language, 'category'), DATA.app.category || bars(70)),
+        row(word(language, 'category'), listing.category || bars(70)),
         link(word(language, 'website'), listing.text('marketing_url')),
         link(word(language, 'support'), listing.text('support_url'))),
     ];
@@ -91,7 +102,7 @@ const APP_STORE = {
 
   tabs(listing, active) {
     const items = ['today', 'games', 'apps', 'arcade', 'search'].map((key) => h('span', { cls: key === active ? 'active' : '' }, icon(key, 22, 1.8), word(listing.language, key)));
-    return h('nav', { cls: 'ios-tabs' }, items);
+    return h('nav', { cls: 'ios-tabs' }, h('div', {}, items));
   },
 
   page(listing, device) {
@@ -100,7 +111,7 @@ const APP_STORE = {
     const { set, images } = listing.screenshots(device);
     const inner = device.w - (tablet ? 80 : 40);
     const sizes = { portrait: tablet ? Math.min(330, inner * 0.36) : Math.round(inner * 0.61), landscape: tablet ? Math.min(560, inner * 0.62) : inner, radius: tablet ? 20 : 24 };
-    return h('div', { cls: `ios ${tablet ? 'ios-wide' : ''}` }, statusBar(device),
+    return h('div', { cls: `ios ${tablet ? 'ios-wide' : ''} ${device.kind === 'phone' ? 'ios-phone' : ''}` }, statusBar(device),
       h('div', { cls: 'ios-nav' }, h('span', { cls: 'glass' }, icon('back', 20, 2.4)), h('span', { cls: 'glass' }, icon('share', 19, 2))),
       h('div', { cls: 'ios-head' }, appIcon(listing, tablet ? 160 : 118, 0.225),
         h('div', { cls: 'ios-title' }, h('h1', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, listing.text('subtitle') || missing('subtitle')),
@@ -123,13 +134,18 @@ const APP_STORE = {
       shown.length ? carousel(shown, { portrait: (width - 16) / 3, landscape: width, radius: 14, cls: 'fixed' }) : h('div', { cls: 'no-shots' }, 'No screenshots'));
   },
 
+  /** Somebody else's app */
+  ghost(width) {
+    return h('div', { cls: 'ios-result ghost', 'aria-hidden': 'true' }, h('div', { cls: 'result-head' }, bars(64, 64), h('div', {}, bars(130, 14), bars(90, 10)), bars(66, 30)), h('div', { cls: 'ghost-shots' }, [1, 2, 3].map(() => bars((width - 16) / 3, width * 0.65))));
+  },
+
   search(listing, device) {
     const tablet = device.w > 600;
     const { images } = listing.screenshots(device);
     const inner = device.w - (tablet ? 80 : 40);
     const width = tablet ? (inner - 28) / 2 : inner;
-    const empty = () => h('div', { cls: 'ios-result ghost', 'aria-hidden': 'true' }, h('div', { cls: 'result-head' }, bars(64, 64), h('div', {}, bars(130, 14), bars(90, 10)), bars(66, 30)), h('div', { cls: 'ghost-shots' }, [1, 2, 3].map(() => bars((width - 16) / 3, width * 0.65))));
-    return h('div', { cls: `ios ios-search ${tablet ? 'ios-wide' : ''}` }, statusBar(device),
+    const empty = () => this.ghost(width);
+    return h('div', { cls: `ios ios-search ${tablet ? 'ios-wide' : ''} ${device.kind === 'phone' ? 'ios-phone' : ''}` }, statusBar(device),
       h('div', { cls: 'searchbox' }, icon('search', 18), listing.text('name').split(/[:\-–—]/)[0].trim() || word(listing.language, 'search')),
       h('div', { cls: 'results' }, this.searchCard(listing, images, width), empty(), tablet ? [empty(), empty()] : null),
       this.tabs(listing, 'search'));
@@ -141,14 +157,14 @@ const APP_STORE = {
     const first = platforms[0];
     const side = h('aside', {}, h('b', {}, 'App Store'), h('div', { cls: 'searchbox' }, icon('search', 14), word(language, 'search')), ['today', 'games', 'apps', 'arcade'].map((key) => h('span', {}, icon(key, 16, 1.8), word(language, key))));
     if (view === 'search') {
-      return h('div', { cls: 'ios ios-web' }, side, h('div', { cls: 'web-main' }, h('div', { cls: 'web-results' }, this.searchCard(listing, first ? first[2] : [], 430), h('div', { cls: 'ios-result ghost' }, h('div', { cls: 'result-head' }, bars(64, 64), h('div', {}, bars(130, 14), bars(90, 10))), h('div', { cls: 'ghost-shots' }, [1, 2, 3].map(() => bars(138, 290)))))));
+      return h('div', { cls: 'ios ios-web' }, side, h('div', { cls: 'web-main' }, h('div', { cls: 'web-results' }, this.searchCard(listing, first ? first[2] : [], 450), [1, 2, 3].map(() => this.ghost(450)))));
     }
     const image = listing.appIcon;
     const sizes = { portrait: 228, landscape: 470, radius: 20 };
     return h('div', { cls: 'ios ios-web' }, side, h('div', { cls: 'web-main' },
       h('div', { cls: 'hero' }, image ? h('img', { cls: 'hero-back', src: image.src, alt: '' }) : null, appIcon(listing, 194, 0.225),
         h('div', { cls: 'hero-text' }, h('h1', {}, listing.text('name') || missing('name')), h('p', { cls: 'sub' }, listing.text('subtitle') || missing('subtitle')),
-          h('small', {}, [DATA.app.price || 'Free', DATA.app.inAppPurchases ? word(language, 'iap') : null].filter(Boolean).join(' · ')), h('span', { cls: 'hero-share' }, icon('share', 14), word(language, 'share')))),
+          h('small', {}, [DATA.app.price || word(language, 'free'), DATA.app.inAppPurchases ? word(language, 'iap') : null].filter(Boolean).join(' · ')), h('span', { cls: 'hero-share' }, icon('share', 14), word(language, 'share')))),
       this.badges(listing),
       first ? carousel(first[2], sizes) : h('div', { cls: 'no-shots' }, 'No screenshots'),
       this.otherDevices(listing, first && first[1], sizes),

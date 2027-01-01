@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+New: zoom, from 25% to 400%. Use the buttons at the bottom, `+` and `-`, a pinch, or ctrl/⌘ with the wheel; `0` fits the window again and `A` is the actual size. Drag to move around when it doesn't fit. The address keeps the zoom; links with the old "actual size" still work.
+
+New: known categories are translated, with the stores' own names. `android_category` is for a category with another name on Google Play.
+
+Fixed:
+
+- App Store: text showed below the floating tab bar, and on the open iPhone Duo the bar slid under the camera.
+- App Store: a description that broke off at an empty line ended in a lone "…".
+- Web search results cut off the last screenshots.
+- The browser window stayed light in dark appearance, and "Free" wasn't translated on the web.
+- Safari stretched the screenshots and cut off their sides.
+- The device was a little too tall for the window at first.
+
 ## 0.3.2
 
 Fixed: on a Mac, the action stopped with "unknown keyword: :log" instead of opening the page.

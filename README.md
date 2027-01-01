@@ -15,7 +15,7 @@ fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App
 Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
 
 ```ruby
-gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.3.2"
+gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.4.0"
 ```
 
 If your `Gemfile` doesn't load the Pluginfile yet, add:
@@ -66,10 +66,11 @@ store_listing_preview(
 | Other screenshots | Mac, Apple Watch, Apple TV, Vision and iMessage: under the device line on the page | TV and watch: tabs on the web page |
 
 - **All content** lists every text with its length and limit, including what customers never see (keywords), and every image at its size.
-- **Languages:** the stores' own words are translated for Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Portuguese and Spanish; elsewhere they are English. Arabic, Hebrew, Persian and Urdu run from right to left.
+- **Languages:** the stores' own words are translated for Arabic, Chinese, Dutch, English, French, German, Italian, Japanese, Korean, Portuguese and Spanish; elsewhere they are English. That goes for known categories too, except Arabic ones in the App Store. Arabic, Hebrew, Persian and Urdu run from right to left.
 - **Missing screenshots:** the page shows what a customer would get instead (another size, or the primary language) and says so.
 - **Checks:** texts that are too long, wrong screenshot sizes, too many screenshots and unreadable images are shown on the page and in the terminal.
-- **Finding your way:** the arrow keys go through the languages and keep your place on the page. `D` is dark, `R` turns the device, `F` shows the whole page and `A` the actual size. Side by side, both devices scroll together. A yellow dot marks a language that changed.
+- **Finding your way:** the arrow keys go through the languages and keep your place on the page. `D` is dark, `R` turns the device, `F` shows the whole page. Side by side, both devices scroll together. A yellow dot marks a language that changed.
+- **Zoom:** `+` and `-`, a pinch, or ctrl/⌘ with the wheel, up to 400%; drag to move around. `0` fits the window and `A` is the actual size. The size stays the same when you go through languages and devices.
 - **Links:** the address keeps your choices, so you can send someone the exact screen. The page is a folder with no server or outside files, so any static host will do. Mind that an unreleased listing is then public.
 
 ## Options
@@ -83,7 +84,8 @@ store_listing_preview(
 | `compare_label` | `Before` | |
 | `ios_primary_language`, `android_default_language` | `en-US`, else the first | What customers in other languages see |
 | `ios_icon_path` | the Google Play icon | The App Store takes its icon from the build |
-| `developer_name`, `category`, `price`, `in_app_purchases` | | Shown on the page; not part of the listing files |
+| `developer_name`, `category`, `price`, `in_app_purchases` | | Shown on the page; not part of the listing files. Give the category in English |
+| `android_category` | `category` | When Google Play's name differs, such as Tools for Utilities |
 | `output_path` | `fastlane/store_listing_preview` | Must be empty or an earlier preview |
 | `open` | `true` | Open the browser (macOS, never on CI) |
 

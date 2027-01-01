@@ -22,7 +22,7 @@ const ICONS = {
   today: 'M6 3h12v18H6zM9 7h6v5H9zM9 16h6', games: 'M8 8h8a5 5 0 015 5v1a3 3 0 01-5.500 1.500h-7A3 3 0 013 14v-1a5 5 0 015-5zM8 10.500v3M6.500 12h3M16 11v.01M17.500 13v.01',
   apps: 'M12 3l9 4.500-9 4.500-9-4.500zM3 12l9 4.500 9-4.500M3 16.500L12 21l9-4.500', arcade: 'M12 9a3 3 0 100-6 3 3 0 000 6zM12 9v6M4 15h16v5H4z', books: 'M5 4h14v16H5zM9 4v8l2.500-2 2.500 2V4',
   category: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', moon: 'M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400',
-  long: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4', zoom: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.01', warn: 'M12 4l9 16H3zM12 10v4M12 17v.01', changes: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
+  long: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4', minus: 'M6 12h12', plus: 'M6 12h12M12 6v12', info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.01', warn: 'M12 4l9 16H3zM12 10v4M12 17v.01', changes: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
   page: 'M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM8.500 7h3v3h-3zM8.500 14h7M8.500 17h4', about: 'M5 5h14M5 10h14M5 15h14M5 20h8', feature: 'M3 6h18v9H3zM3 19h10', content: 'M4 4h7v9H4zM14 4h6v5h-6zM14 12h6v8h-6zM4 16h7v4H4z',
   person: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7', bookmark: 'M6 3h12v18l-6-4-6 4zM12 7v6M9 10h6',
 };
@@ -55,8 +55,8 @@ const DEVICES = {
     { id: 'iphone', name: 'iPhone 6.9″', w: 440, h: 956, kind: 'phone', sets: LARGE_IPHONES },
     { id: 'iphone-medium', name: 'iPhone 6.3″', w: 402, h: 874, kind: 'phone', sets: ['APP_IPHONE_61', 'APP_IPHONE_65', 'APP_IPHONE_67', 'APP_IPHONE_58', 'APP_IPHONE_55', 'APP_IPHONE_47'] },
     { id: 'iphone-small', name: 'iPhone 4.7″', w: 375, h: 667, kind: 'phone', home: true, sets: ['APP_IPHONE_47', 'APP_IPHONE_55', 'APP_IPHONE_58', 'APP_IPHONE_61', 'APP_IPHONE_65', 'APP_IPHONE_67'] },
-    { id: 'iphone-duo', name: 'iPhone Duo, open', w: 669, h: 951, kind: 'phone', sets: ['APP_IPHONE_DUO'], only: (image) => Math.max(image.w, image.h) > 2100 },
-    { id: 'iphone-duo-outer', name: 'iPhone Duo, closed', w: 466, h: 678, kind: 'phone', sets: ['APP_IPHONE_DUO'], only: (image) => Math.max(image.w, image.h) < 2100 },
+    { id: 'iphone-duo', name: 'iPhone Duo (open)', w: 669, h: 951, kind: 'phone', sets: ['APP_IPHONE_DUO'], only: (image) => Math.max(image.w, image.h) > 2100 },
+    { id: 'iphone-duo-outer', name: 'iPhone Duo (closed)', w: 466, h: 678, kind: 'phone', sets: ['APP_IPHONE_DUO'], only: (image) => Math.max(image.w, image.h) < 2100 },
     { id: 'ipad', name: 'iPad 13″', w: 1032, h: 1376, kind: 'tablet', home: true, sets: IPADS },
     { id: 'ipad-11', name: 'iPad 11″', w: 834, h: 1210, kind: 'tablet', home: true, sets: ['APP_IPAD_PRO_3GEN_11', 'APP_IPAD_PRO_3GEN_129', 'APP_IPAD_PRO_129', 'APP_IPAD_105', 'APP_IPAD_97'] },
     { id: 'web', name: 'Web, computer', w: 1280, h: 860, kind: 'web', sets: [] },
@@ -96,6 +96,10 @@ class Listing {
       this.notes.add(`No screenshots for ${this.language} in the files. Customers would see the ones for ${this.source.primary}, as here.`);
     }
     return sets;
+  }
+
+  get category() {
+    return categoryName(this.store, this.language, (this.store === 'android' && DATA.app.androidCategory) || DATA.app.category);
   }
 
   image(type) {

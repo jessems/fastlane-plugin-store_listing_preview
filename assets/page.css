@@ -79,12 +79,20 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .shell-web { padding: 0; border-radius: 13px; background: var(--raised); box-shadow: 0 0 0 1px #0d0f1a26, 0 30px 70px -18px #0d0f1a80; overflow: hidden; }
 .browser { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; color: var(--soft); } .browser i { width: 12px; height: 12px; border-radius: 50%; background: var(--faint); box-shadow: inset 0 0 0 1px var(--faint); }
 .browser span { margin: 0 auto; width: 380px; padding: 4px; border-radius: 8px; background: var(--faint); text-align: center; font-size: 13px; transform: translateX(-26px); }
-.device { position: relative; overflow: hidden auto; border-radius: 46px; background: #fff; scrollbar-width: none; overscroll-behavior: contain; } .device::-webkit-scrollbar { display: none; }
+.shell-web.dark { background: #2b2d38; box-shadow: 0 0 0 1px #ffffff1f, 0 30px 70px -18px #0d0f1a80; } .dark .browser { color: #a3a8bb; } .dark .browser i, .dark .browser span { background: #ffffff1a; }
+.device { position: relative; overflow: hidden auto; border-radius: 46px; background: #fff; scrollbar-width: none; overscroll-behavior: contain; } .roomy .device { overscroll-behavior: auto; } .device::-webkit-scrollbar { display: none; }
 .device.tablet { border-radius: 26px; } .device.web { border-radius: 0; } .full .device { overflow: hidden; }
 .nothing { padding: 45% 30px; text-align: center; color: #5b6072; font-size: 17px; }
 
-/* What to know about this screen */
-#notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; max-height: 92px; overflow: auto; padding: 0 28px 16px; }
+/* Bigger than the room: drag to move around */
+.roomy { cursor: grab; } .dragging, .dragging * { cursor: grabbing !important; user-select: none; }
+
+/* What to know about this screen, and the zoom */
+#foot { display: flex; align-items: flex-end; } #foot[hidden] { display: none; }
+#zoom { flex: none; order: 1; height: 38px; display: flex; align-items: center; margin: 0 24px 12px 0; padding: 3px; border-radius: 19px; background: var(--wall); box-shadow: var(--lift); color: var(--soft); }
+#zoom button { height: 32px; border-radius: 16px; transition: background .2s, color .2s; } #zoom button:hover { background: var(--hover); color: var(--ink); } #zoom button:disabled { opacity: .35; pointer-events: none; }
+.zoom-step { display: grid; place-items: center; width: 32px; } .zoom-now { min-width: 50px; text-align: center; font-variant-numeric: tabular-nums; } .zoom-fit { padding: 0 12px; } #zoom [aria-pressed=true] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: var(--lift); }
+#notes { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; max-height: 92px; overflow: auto; padding: 0 28px 16px; }
 #notes p { display: flex; gap: 8px; margin: 0; color: var(--soft); font-size: 13px; } #notes svg { flex: none; margin-top: 1.500px; } #notes .warn { color: var(--alarm); font-weight: 600; } #notes .changes svg { color: var(--lamp-text); }
 
 /* All content */
@@ -129,7 +137,7 @@ ins { background: #2ba56b38; text-decoration: none; border-radius: 3px; } del { 
   .screens, .languages { display: flex; flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 2px; margin: 0 -14px; padding: 10px 14px 4px; min-height: 0; } .screen, .language { flex: none; } .screen .choice-body { gap: 7px; } .language { padding: 8px 12px; } .code { display: none; }
   .languages-head, .colophon { display: none; } #side input { margin: 8px 0 0; }
   #tools { padding: 14px 14px 0; } .devices { max-width: calc(100vw - 16px); } .tools-end { width: 100%; justify-content: space-between; gap: 8px; } .segmented .choice { padding: 6px 10px; }
-  #stage { overflow: visible; padding: 20px 14px; } .frames { min-height: 0; gap: 34px; } #notes { flex-direction: column; max-height: none; padding: 0 18px 28px; }
+  #stage { overflow: auto hidden; padding: 20px 14px; } #foot { flex-direction: column; align-items: center; } #zoom { order: 0; margin: 0 0 16px; } .frames { min-height: 0; gap: 34px; } #notes { flex-direction: column; max-height: none; padding: 0 18px 28px; }
   .content-title h2 { font-size: 34px; } .field { padding: 16px; } .shelf { margin-inline: -16px; padding-inline: 16px; } .shelf img { height: 210px; max-width: 74vw; }
   .viewer-room { padding: 70px 14px 14px; } .viewer-room .round { display: none; } .viewer-picture { max-width: 100%; }
 }

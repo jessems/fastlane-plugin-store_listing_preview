@@ -25,7 +25,8 @@ module Fastlane
           "limits" => StoreListingPreview::ListingReader::LIMITS,
           "app" => {
             "icon" => icon(params[:ios_icon_path]),
-            "developer" => params[:developer_name], "category" => params[:category], "price" => params[:price],
+            "developer" => params[:developer_name], "category" => params[:category], "androidCategory" => params[:android_category],
+            "price" => params[:price],
             "inAppPurchases" => params[:in_app_purchases]
           }.compact
         }
@@ -102,7 +103,8 @@ module Fastlane
                                        description: "The app icon (the App Store takes it from the build, so it isn't in the listing)",
                                        verify_block: proc { |value| UI.user_error!("No icon at '#{value}'") unless File.file?(value) }),
           text(:developer_name, "Developer name to show"),
-          text(:category, "Category to show"),
+          text(:category, "Category to show, in English; known ones are translated"),
+          text(:android_category, "Google Play's category, if it has another name there, such as Tools for Utilities (default: category)"),
           text(:price, "Price for the button, such as '$4.99' (default: a free app)"),
           FastlaneCore::ConfigItem.new(key: :in_app_purchases, env_name: "STORE_LISTING_PREVIEW_IN_APP_PURCHASES", type: Boolean, default_value: false,
                                        description: "Show the 'In-App Purchases' line"),

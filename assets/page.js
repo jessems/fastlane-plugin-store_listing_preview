@@ -7,7 +7,8 @@ const languagesOf = (store) => {
   return [...new Set([...Object.keys(current.languages), ...Object.keys(compare ? compare.languages : {})])].sort();
 };
 
-const FLAGS = ['dark', 'rotated', 'full', 'actual'];
+const FLAGS = ['dark', 'rotated', 'full'];
+const ZOOMS = [25, 33, 50, 67, 75, 90, 100, 125, 150, 200, 300, 400]; // percent; no zoom means fitting the room
 let state = readHash();
 let layoutCallbacks = [];
 function afterLayout(callback) { layoutCallbacks.push(callback); }
@@ -15,7 +16,7 @@ function afterLayout(callback) { layoutCallbacks.push(callback); }
 /** The choices are kept in the address, so a link or reload opens the same screen. */
 function readHash() {
   const query = new URLSearchParams(location.hash.slice(1));
-  return complete({ store: query.get('store'), view: query.get('view'), device: query.get('device'), language: query.get('language'), version: query.get('version'), ...Object.fromEntries(FLAGS.map((key) => [key, query.has(key)])) });
+  return complete({ store: query.get('store'), view: query.get('view'), device: query.get('device'), language: query.get('language'), version: query.get('version'), zoom: query.has('actual') ? 100 : Number(query.get('zoom')), ...Object.fromEntries(FLAGS.map((key) => [key, query.has(key)])) });
 }
 
 /** Replaces anything that doesn't exist (in this store) by the nearest choice. */
@@ -34,17 +35,24 @@ function complete(next) {
     const base = (next.language || '').split('-')[0];
     next.language = languages.find((code) => base && code.split('-')[0] === base) || current.primary;
   }
+  next.zoom = next.zoom > 0 ? Math.min(400, Math.max(25, next.zoom)) : null;
   if (!compare || !['compare', 'both'].includes(next.version)) next.version = 'current';
   return next;
+}
+
+/** Puts the choices in the address. */
+function remember() {
+  const query = new URLSearchParams({ store: state.store, view: state.view, device: state.device, language: state.language });
+  if (state.version !== 'current') query.set('version', state.version);
+  if (state.zoom) query.set('zoom', Math.round(state.zoom));
+  for (const key of FLAGS) if (state[key]) query.set(key, '');
+  history.replaceState(null, '', `#${query}`);
 }
 
 function setState(changes) {
   const before = state;
   state = complete({ ...state, ...changes });
-  const query = new URLSearchParams({ store: state.store, view: state.view, device: state.device, language: state.language });
-  if (state.version !== 'current') query.set('version', state.version);
-  for (const key of FLAGS) if (state[key]) query.set(key, '');
-  history.replaceState(null, '', `#${query}`);
+  remember();
   // The same screen in another language or version stays where you were reading
   const keepPlace = ['store', 'view', 'device', 'rotated'].every((key) => before[key] === state[key]);
   animate(() => render(keepPlace));
@@ -143,7 +151,7 @@ function devicePicker() {
   return h('div', { cls: 'devices', role: 'group', 'aria-label': 'Device' }, DEVICES[state.store].map(({ id, name, w, h: height, kind }) => {
     const scale = kind === 'web' ? 0.029 : 0.0262;
     return choice('device', id, id === state.device, () => setState({ device: id }), { cls: 'device-choice', title: name },
-      h('i', { cls: `shape ${kind}`, style: { width: `${w * scale}px`, height: `${height * scale}px` } }), h('span', {}, name.replace(', computer', '').replace('iPhone Duo,', 'Duo')));
+      h('i', { cls: `shape ${kind}`, style: { width: `${w * scale}px`, height: `${height * scale}px` } }), h('span', {}, name.replace(', computer', '').replace(/iPhone Duo \((\w+)\)/, 'Duo $1')));
   }));
 }
 
@@ -154,7 +162,7 @@ function renderTools() {
   document.getElementById('tools').replaceChildren(devicePicker(), h('div', { cls: 'tools-end' },
     compare ? segmented('version', 'Version', [['current', 'New'], ['compare', DATA.compareLabel], ['both', 'Side by side']], state.version, (version) => setState({ version })) : '',
     h('div', { cls: 'toggles' }, toggle('dark', state.dark ? 'sun' : 'moon', 'Dark appearance', 'D'), device.kind === 'web' ? '' : toggle('rotated', 'rotate', 'Turn the device', 'R'),
-      toggle('full', 'long', 'Whole page, without scrolling', 'F'), toggle('actual', 'zoom', 'Actual size', 'A'))));
+      toggle('full', 'long', 'Whole page, without scrolling', 'F'))));
 }
 
 function frame(version, device) {
@@ -170,13 +178,14 @@ function frame(version, device) {
 /** The body around the screen: a phone, a tablet or a browser window. */
 function shell(element, device, name) {
   const address = { ios: 'apps.apple.com', android: 'play.google.com' }[state.store];
-  return h('div', { cls: `shell shell-${device.kind}`, style: { 'view-transition-name': name } },
+  return h('div', { cls: `shell shell-${device.kind} ${state.dark ? 'dark' : ''}`, style: { 'view-transition-name': name } },
     device.kind === 'web' ? h('div', { cls: 'browser' }, h('i', {}), h('i', {}), h('i', {}), h('span', {}, address)) : null, element);
 }
 
 function render(keepPlace = false) {
   const stage = document.getElementById('stage');
   const focused = document.activeElement && document.activeElement.dataset.key;
+  const at = [stage.scrollLeft, stage.scrollTop];
   const places = keepPlace ? [...stage.querySelectorAll('.device')].map((element) => element.scrollTop) : [];
   layoutCallbacks = [];
   const picks = pickPlaces();
@@ -208,8 +217,11 @@ function render(keepPlace = false) {
     else if (DATA.stores[state.store].compare) notes.set('Nothing changed in this language', 'changes');
     renderNotes(notes);
     stage.replaceChildren(h('div', { cls: 'frames' }, frames));
-    fit(device, versions.length);
+    showing = { device, count: versions.length };
+    fit();
+    [stage.scrollLeft, stage.scrollTop] = keepPlace ? at : [(stage.scrollWidth - stage.clientWidth) / 2, 0];
   }
+  document.getElementById('zoom').hidden = state.view === 'content';
   if (state.view === 'content') renderNotes(notes);
   layoutCallbacks.forEach((callback) => callback());
   glide(picks);
@@ -234,21 +246,115 @@ function scrollTogether(screens) {
   }
 }
 
-/** Fits the devices in the room; next to each other if that stays readable. */
-function fit(device, count) {
+let showing = null; // the device and how many of it
+/** Sizes the devices: the chosen zoom, or fitting the room, next to each other if that stays readable. */
+function fit() {
+  const { device, count } = showing;
   const stage = document.getElementById('stage');
   const frames = stage.querySelector('.frames');
+  stage.style.overflow = 'hidden'; // so scrollbars don't take room while measuring
   const edge = device.kind === 'web' ? { w: 2, h: 44 } : { w: 26, h: 26 };
   const style = getComputedStyle(stage);
   const width = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), gap = 48;
   const height = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - (count > 1 ? 40 : 0);
+  stage.style.overflow = '';
   const beside = (width - gap * (count - 1)) / count;
   const stacked = count > 1 && beside / device.w < 0.4;
   const byWidth = Math.min(1, (stacked ? width : beside) / (device.w + edge.w));
   const small = matchMedia('(max-width: 820px)').matches; // there the page itself scrolls
-  const byHeight = state.actual || state.full || stacked || small ? 1 : Math.max(0.5, height / (device.h + edge.h));
+  const byHeight = state.full || stacked || small ? 1 : Math.max(0.5, height / (device.h + edge.h));
   frames.classList.toggle('stacked', stacked);
-  frames.style.setProperty('--zoom', Math.min(byWidth, byHeight));
+  scale = state.zoom ? state.zoom / 100 : Math.min(byWidth, byHeight);
+  frames.style.setProperty('--zoom', scale);
+  const roomy = !small && (stage.scrollWidth > stage.clientWidth + 1 || stage.scrollHeight > stage.clientHeight + 1);
+  stage.classList.toggle('roomy', roomy);
+  renderZoom();
+}
+
+let scale = 1;
+const zoomStep = (direction) => {
+  const now = Math.round(scale * 100);
+  return direction > 0 ? ZOOMS.find((step) => step > now) : ZOOMS.findLast((step) => step < now);
+};
+function renderZoom() {
+  const now = Math.round(scale * 100);
+  const step = (direction, glyph, name, key) => h('button', { cls: 'zoom-step', 'data-key': `zoom-${glyph}`, 'aria-label': name, title: `${name} (${key})`, disabled: !zoomStep(direction), onclick: () => zoomTo(zoomStep(direction)) }, icon(glyph, 16, 2));
+  const focused = document.activeElement && document.activeElement.dataset.key;
+  const zoom = document.getElementById('zoom');
+  zoom.replaceChildren(step(-1, 'minus', 'Zoom out', '−'),
+    h('button', { cls: 'zoom-now', 'data-key': 'zoom-now', 'aria-label': `${now}%, go to actual size`, title: 'Actual size (A)', onclick: () => zoomTo(100) }, `${now}%`),
+    step(1, 'plus', 'Zoom in', '+'),
+    h('button', { cls: 'zoom-fit', 'data-key': 'zoom-fit', 'aria-pressed': String(!state.zoom), title: 'Fit the window (0)', onclick: () => zoomTo(null) }, 'Fit'));
+  const again = focused && zoom.querySelector(`[data-key="${CSS.escape(focused)}"]`);
+  if (again) again.focus({ preventScroll: true });
+}
+
+let remembering;
+/** Changes the size without redrawing. What is under `point` (else the middle of the room) stays there. */
+function zoomTo(zoom, point) {
+  if (state.view === 'content' || zoom === undefined) return;
+  const change = () => {
+    const stage = document.getElementById('stage'), room = stage.getBoundingClientRect();
+    const [x, y] = point || [room.x + stage.clientWidth / 2, room.y + stage.clientHeight / 2];
+    const shells = [...stage.querySelectorAll('.shell')], away = (box) => Math.max(box.left - x, x - box.right, 0) + Math.max(box.top - y, y - box.bottom, 0);
+    const [anchor, before] = shells.map((element) => [element, element.getBoundingClientRect()]).sort((a, b) => away(a[1]) - away(b[1]))[0];
+    // Firefox would otherwise move the page inside the device
+    const read = [...stage.querySelectorAll('.device')].map((element) => [element, element.scrollTop]);
+    fit();
+    read.forEach(([element, top]) => { element.scrollTop = top; });
+    const after = anchor.getBoundingClientRect();
+    stage.scrollLeft += after.left + (x - before.left) / before.width * after.width - x;
+    stage.scrollTop += after.top + (y - before.top) / before.height * after.height - y;
+  };
+  // At once, because the animation starts later and the next key may come before it
+  state = complete({ ...state, zoom });
+  if (state.zoom) scale = state.zoom / 100;
+  if (point) change(); else animate(change);
+  // Safari allows only so many address changes in a short time
+  clearTimeout(remembering);
+  remembering = setTimeout(remember, 200);
+}
+
+/** Pinching on a trackpad or touch screen, ctrl or ⌘ with the wheel, and dragging when it doesn't fit. */
+function zoomByHand(stage) {
+  stage.addEventListener('wheel', (event) => {
+    if (!(event.ctrlKey || event.metaKey) || state.view === 'content') return;
+    event.preventDefault();
+    const pixels = event.deltaMode ? event.deltaY * 16 : event.deltaY;
+    zoomTo(scale * 100 * Math.exp(-Math.max(-40, Math.min(40, pixels)) * 0.01), [event.clientX, event.clientY]);
+  }, { passive: false });
+  let start; // Safari has its own events for pinching
+  stage.addEventListener('gesturestart', (event) => { event.preventDefault(); start = scale; });
+  stage.addEventListener('gesturechange', (event) => { event.preventDefault(); zoomTo(start * event.scale * 100, [event.clientX, event.clientY]); });
+
+  let drag = null;
+  stage.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch' || event.button || !stage.classList.contains('roomy') || state.view === 'content') return;
+    drag = { x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop, moved: false };
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const x = event.clientX - drag.x, y = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(x, y) < 5) return;
+    drag.moved = true;
+    stage.classList.add('dragging');
+    stage.scrollLeft = drag.left - x;
+    stage.scrollTop = drag.top - y;
+  });
+  const drop = () => {
+    // The click that ends a drag shouldn't open a screenshot
+    if (drag && drag.moved) {
+      const swallow = (event) => { event.stopPropagation(); event.preventDefault(); };
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+    }
+    drag = null;
+    stage.classList.remove('dragging');
+  };
+  window.addEventListener('pointerup', drop);
+  window.addEventListener('pointercancel', drop);
+  stage.addEventListener('dragstart', (event) => { if (stage.classList.contains('roomy')) event.preventDefault(); });
+  stage.addEventListener('selectstart', (event) => { if (drag) event.preventDefault(); });
 }
 
 /** Full-size screenshots, in the order the store shows them. Grows out of the one you clicked. */
@@ -291,17 +397,22 @@ function openViewer(images, index, origin) {
   });
 }
 
-const SHORTCUTS = { d: 'dark', r: 'rotated', f: 'full', a: 'actual' };
+const SHORTCUTS = { d: 'dark', r: 'rotated', f: 'full' };
 document.addEventListener('keydown', (event) => {
   if (document.getElementById('viewer').open || event.target.closest('input') || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.key === 'ArrowLeft') stepLanguage(-1);
   if (event.key === 'ArrowRight') stepLanguage(1);
+  if (event.key === '+' || event.key === '=') zoomTo(zoomStep(1));
+  if (event.key === '-') zoomTo(zoomStep(-1));
+  if (event.key === '0') zoomTo(null);
+  if (event.key.toLowerCase() === 'a') zoomTo(state.zoom === 100 ? null : 100);
   const flag = SHORTCUTS[event.key.toLowerCase()];
   if (flag && state.view !== 'content') setState({ [flag]: !state[flag] });
 });
 window.addEventListener('hashchange', () => { state = readHash(); render(); });
 let resizing;
 window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => render(true), 150); });
+zoomByHand(document.getElementById('stage'));
 render();
 document.body.classList.add('arriving');
 setTimeout(() => document.body.classList.remove('arriving'), 1200);

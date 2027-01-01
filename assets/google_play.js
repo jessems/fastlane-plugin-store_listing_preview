@@ -60,7 +60,7 @@ const GOOGLE_PLAY = {
     return [
       this.heading(word(language, 'about'), () => setState({ view: 'about' })),
       h('p', { cls: 'grey' }, listing.text('short_description') || missing('short description')),
-      DATA.app.category ? h('div', { cls: 'chips' }, h('span', {}, DATA.app.category)) : null,
+      listing.category ? h('div', { cls: 'chips' }, h('span', {}, listing.category)) : null,
       this.heading(word(language, 'dataSafety')), h('div', { cls: 'safety' }, bars(220), bars(180)),
       this.heading(word(language, 'ratingsPlay')), h('div', { cls: 'rating' }, bars(60, 48), h('div', { cls: 'rating-bars' }, [92, 50, 26, 12, 18].map((w) => h('i', { style: { '--w': `${w}%` } })))),
     ];
@@ -97,7 +97,8 @@ const GOOGLE_PLAY = {
       this.media(listing, images, height));
   },
 
-  ghost() { return h('div', { cls: 'play-result ghost', 'aria-hidden': 'true' }, h('div', { cls: 'result-head' }, bars(56, 56), h('div', {}, bars(140, 12), bars(80, 9)))); },
+  /** Somebody else's app, with `shots` empty screenshots */
+  ghost(shots = 0) { return h('div', { cls: 'play-result ghost', 'aria-hidden': 'true' }, h('div', { cls: 'result-head' }, bars(56, 56), h('div', {}, bars(140, 12), bars(80, 9))), shots ? h('div', { cls: 'ghost-shots' }, Array.from({ length: shots }, () => bars(146, 260))) : null); },
 
   search(listing, device) {
     const { images } = listing.screenshots(device);
@@ -128,7 +129,7 @@ const GOOGLE_PLAY = {
       holder.replaceChildren(...[chips, this.media(listing, platforms[index] ? platforms[index][2] : [], 296)].filter(Boolean));
     };
     show(0);
-    if (view === 'search') return h('div', { cls: 'play play-web' }, top, h('div', { cls: 'web-body narrow' }, this.searchCard(listing, platforms[0] ? platforms[0][2] : [], 260), this.ghost(), this.ghost()));
+    if (view === 'search') return h('div', { cls: 'play play-web' }, top, h('div', { cls: 'web-body' }, this.searchCard(listing, platforms[0] ? platforms[0][2] : [], 260), this.ghost(7), this.ghost(7)));
     if (view === 'feature') return h('div', { cls: 'play play-web' }, top, h('div', { cls: 'web-body narrow' }, this.featureCard(listing)));
     const page = h('div', { cls: 'web-body' },
       h('div', { cls: 'web-head' }, h('div', {}, h('h1', {}, listing.text('title') || missing('title')), this.developer(), this.purchases(listing), this.stats(listing), h('div', { cls: 'web-buttons' }, this.install(listing), h('span', { cls: 'green' }, icon('share', 18), word(language, 'share')))), appIcon(listing, 240, 0.2)),
