@@ -21,7 +21,7 @@
 .shot img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .no-shots { margin: 0 var(--side); padding: 60px 16px; text-align: center; border: 1.5px dashed var(--soft); border-radius: 16px; color: var(--soft); }
 .rating { display: flex; gap: 20px; align-items: center; } .rating-bars { flex: 1; display: grid; gap: 5px; max-width: 420px; }
-.rating-bars i { height: 5px; border-radius: 3px; background: var(--fill); }
+.rating-bars i { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--soft) var(--part), #0000 0) var(--fill); } [dir=rtl] .rating-bars i { background: linear-gradient(270deg, var(--soft) var(--part), #0000 0) var(--fill); }
 .result-head { display: flex; gap: 12px; align-items: center; } .result-head > div { min-width: 0; flex: 1; display: grid; gap: 1px; }
 .result-head b, .result-head .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ghost { opacity: .55; } .ghost .result-head > div { display: grid; gap: 8px; }

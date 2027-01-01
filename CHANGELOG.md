@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+New: for the apps in `competitors`, also the subtitle, the number of ratings per star and in-app purchases, from their App Store pages.
+
+New: a Competitors screen, with your listing next to theirs.
+
 ## 0.5.1
 
 New: your own App Store ratings, per country, when you use `search_terms` or `competitors`. They come from the same Apple service.

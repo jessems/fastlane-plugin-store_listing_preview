@@ -123,7 +123,7 @@ module Fastlane
                                        description: "Show the App Store's real results for these searches: a list for every language, or a hash of lists per language",
                                        verify_block: proc { |value| UI.user_error!("search_terms must be a list, or a hash of lists") unless value.kind_of?(Array) || value.kind_of?(Hash) }),
           FastlaneCore::ConfigItem.new(key: :competitors, env_name: "STORE_LISTING_PREVIEW_COMPETITORS", optional: true, type: Array,
-                                       description: "App Store ids of apps to show next to yours"),
+                                       description: "App Store ids of apps to show next to yours, such as 'id123456789'; their subtitles come from their public App Store pages"),
           FastlaneCore::ConfigItem.new(key: :app_identifier, env_name: "STORE_LISTING_PREVIEW_APP_IDENTIFIER", optional: true,
                                        default_value: CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier), default_value_dynamic: true,
                                        description: "Your bundle id, to find your ratings and your place in the results of search_terms"),

@@ -76,7 +76,7 @@ const APP_STORE = {
     return h('div', { cls: 'badges' },
       found ? badge(`${word(language, 'ratings')} (${this.count(found.ratings, language)})`, this.average(found, language), h('small', {}, this.stars(found.rating)))
         : badge(word(language, 'ratings'), bars(34, 18), h('small', { cls: 'stars' }, '★★★★★')),
-      badge(word(language, 'age'), bars(30, 18), bars(40, 8)),
+      badge(word(language, 'age'), (found && found.age) || bars(30, 18), found && found.age ? '' : bars(40, 8)),
       badge(word(language, 'category'), icon('category', 24, 1.6), h('small', {}, listing.category || bars(50, 8))),
       badge(word(language, 'developer'), icon('person', 24), h('small', {}, DATA.app.developer || bars(56, 8))),
       badge(word(language, 'language'), language.split('-')[0].toUpperCase(), h('small', {}, count > 1 ? `+ ${count - 1}` : '')));
@@ -103,7 +103,7 @@ const APP_STORE = {
     const row = (name, value) => h('div', { cls: 'row' }, h('span', {}, name), h('span', { cls: 'end' }, value));
     const link = (name, url) => url ? h('a', { cls: 'row link', href: safeUrl(url), target: '_blank', rel: 'noreferrer', title: url }, name) : h('div', { cls: 'row' }, name, h('span', { cls: 'end' }, missing('URL')));
     return [
-      h('section', {}, h('h2', {}, word(language, 'reviews')), h('div', { cls: 'rating' }, listing.ratings ? h('b', { cls: 'average' }, this.average(listing.ratings, language)) : bars(70, 44), h('div', { cls: 'rating-bars' }, [92, 60, 34, 20, 12].map((w) => h('i', { style: { '--w': `${w}%` } }))))),
+      h('section', {}, h('h2', {}, word(language, 'reviews')), h('div', { cls: 'rating' }, listing.ratings ? h('b', { cls: 'average' }, this.average(listing.ratings, language)) : bars(70, 44), this.ratingBars(listing.ratings))),
       h('section', {}, h('h2', {}, word(language, 'whatsNew')), notes ? clamped(notes, 3, language) : h('p', {}, missing('What’s New text'))),
       h('section', {}, h('h2', {}, word(language, 'privacy')), link(word(language, 'privacyPolicy'), listing.text('privacy_url'))),
       h('section', {}, h('h2', {}, word(language, 'information')),
@@ -139,6 +139,11 @@ const APP_STORE = {
 
   stars(rating) { return h('span', { cls: 'star-line', style: { '--part': `${rating * 20}%` } }, '★★★★★'); },
 
+  /** How many gave five stars, four, and so on; empty if that isn't known */
+  ratingBars(found) {
+    const stars = (found && found.stars) || [], most = stars.reduce((sum, count) => sum + count, 0) || 1;
+    return h('div', { cls: 'rating-bars' }, [0, 1, 2, 3, 4].map((index) => h('i', { style: { '--part': `${(stars[index] || 0) / most * 100}%` }, title: stars.length ? `${5 - index} ★: ${stars[index]}` : undefined })));
+  },
   starLine(found, language) {
     if (!found) return h('small', { cls: 'stars' }, '★★★★★ ', bars(30, 8));
     return h('small', { cls: 'other-stars' }, this.stars(found.rating || 0), found.ratings ? this.count(found.ratings, language) : '');
@@ -147,8 +152,8 @@ const APP_STORE = {
   /** An app from Apple's Search API, which has everything but the subtitle */
   otherHead(app, language, { stars = false } = {}) {
     return h('div', { cls: 'result-head app-row' }, h('img', { cls: 'app-icon', src: app.icon ? app.icon.src : '', alt: '', style: { width: '64px', height: '64px', 'border-radius': '14.4px' } }),
-      h('div', {}, h('b', { dir: 'auto' }, app.name), h('p', { cls: 'sub' }, bars(110, 8)), stars ? this.starLine(app, language) : null),
-      h('div', { cls: 'result-get' }, h('span', { cls: 'get' }, app.price || word(language, 'get'))));
+      h('div', {}, h('b', { dir: 'auto' }, app.name), h('p', { cls: 'sub', dir: 'auto' }, app.subtitle || bars(110, 8)), stars ? this.starLine(app, language) : null),
+      h('div', { cls: 'result-get' }, h('span', { cls: 'get' }, app.price || word(language, 'get')), app.inAppPurchases ? h('small', {}, word(language, 'iap')) : null));
   },
   otherCard(app, listing, width, { web = false, tablet = false } = {}) {
     const images = tablet && app.ipad.length ? app.ipad : app.iphone.length ? app.iphone : app.ipad;
@@ -241,7 +246,7 @@ const APP_STORE = {
     listing.notes.add('At the bottom of other apps’ pages, except in mainland China. This ad shows only the icon, name and subtitle.');
     const row = (key, width, value) => h('div', { cls: 'row' }, h('span', {}, word(language, key)), h('span', { cls: 'end' }, value || bars(width)));
     return this.screen(device, '', h('div', { cls: 'ios-nav other-app' }, h('span', { cls: 'glass' }, icon('back', 20, 2.4)), other && other.icon ? h('img', { cls: 'app-icon', src: other.icon.src, alt: other.name, style: { width: '34px', height: '34px', 'border-radius': '8px' } }) : bars(34, 34), h('span', { cls: 'get' }, (other && other.price) || word(language, 'get'))),
-      h('div', { cls: 'ios-block' }, h('h2', {}, word(language, 'information')), row('seller', 90, other && other.developer), row('category', 60, other && categoryName('ios', language, other.category)), row('age', 30), ['website', 'privacyPolicy'].map((key) => h('div', { cls: 'row link' }, word(language, key)))),
+      h('div', { cls: 'ios-block' }, h('h2', {}, word(language, 'information')), row('seller', 90, other && other.developer), row('category', 60, other && categoryName('ios', language, other.category)), row('age', 30, other && other.age), ['website', 'privacyPolicy'].map((key) => h('div', { cls: 'row link' }, word(language, key)))),
       h('div', { cls: 'ios-block' }, this.heading(word(language, 'alsoLike')), h('div', { cls: 'app-rows' }, this.adRow(listing), this.otherRows(apps, language, 2))),
       this.tabs(listing, 'apps'));
   },

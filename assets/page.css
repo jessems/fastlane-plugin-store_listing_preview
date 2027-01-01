@@ -100,6 +100,14 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 
 /* All content */
 .content { max-width: 780px; margin: 0 auto; padding-bottom: 40px; }
+.content.wide { max-width: 1180px; }
+.versus { overflow-x: auto; margin: 0 -6px; padding: 0 6px 10px; --fill: var(--faint); } .versus table { border-collapse: separate; border-spacing: 0; table-layout: fixed; min-width: 100%; }
+.versus td, .versus thead th { width: 210px; min-width: 178px; padding: 13px 16px; text-align: start; vertical-align: top; font-weight: 400; } .versus tbody tr > * { border-top: 1px solid var(--faint); }
+.versus tbody th, .versus thead td { position: sticky; left: 0; z-index: 1; width: 128px; min-width: 128px; padding-inline-start: 0; text-align: start; vertical-align: top; font-size: 13px; font-weight: 600; color: var(--soft); } .versus tbody th { padding-top: 14px; } .versus.scrolls tbody th, .versus.scrolls thead td { background: var(--room); }
+.versus thead img { display: block; width: 60px; height: 60px; border-radius: 13.5px; margin-bottom: 6px; } .versus small { display: block; margin-top: 2px; font-size: 12px; color: var(--soft); }
+.versus .own { background: color-mix(in srgb, var(--faint) 60%, transparent); } .versus thead .own { border-radius: 16px 16px 0 0; } .versus tr:last-child td.own { border-radius: 0 0 16px 16px; }
+.trio { display: flex; gap: 5px; } .trio button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; cursor: zoom-in; } .trio img { display: block; width: 100%; border-radius: 6px; } .versus .rating-bars { padding-top: 6px; }
+@media (max-width: 820px) { .versus tbody th, .versus thead td { width: 92px; min-width: 92px; } .versus td, .versus thead th { min-width: 158px; padding: 12px; } }
 .content-title { padding: 14px 0 26px; } .content-title h2 { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; text-wrap: balance; } .content-title h2::first-letter { text-transform: uppercase; } .content-title p { margin: 10px 0 0; color: var(--soft); font-size: 15px; }
 .field { padding: 18px 22px 20px; margin-bottom: 10px; border-radius: 18px; background: var(--wall); }
 .field header { display: flex; align-items: center; gap: 10px; } .field h3 { margin: 0; font-size: 15px; font-weight: 600; }

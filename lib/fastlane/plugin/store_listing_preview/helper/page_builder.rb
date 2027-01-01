@@ -21,7 +21,7 @@ module Fastlane
           "FONT" => [File.binread(File.join(ASSETS, "font", "bricolage.woff2"))].pack("m0"),
           "CSS" => asset("page.css") + asset("stores.css"),
           "DATA" => json_for_script(data),
-          "JS" => %w(strings.js categories.js data.js app_store.js google_play.js content.js page.js).map { |file| asset(file) }.join("\n")
+          "JS" => %w(strings.js categories.js data.js app_store.js google_play.js content.js competitors.js page.js).map { |file| asset(file) }.join("\n")
         }
         File.write(page, html.gsub(/\{\{(\w+)\}\}/) { parts.fetch(Regexp.last_match(1)) })
         page

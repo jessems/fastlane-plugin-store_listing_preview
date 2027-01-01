@@ -8,10 +8,12 @@ require_relative 'listing_reader'
 module Fastlane
   module StoreListingPreview
     # Other apps for the App Store's lists, from Apple's public Search API
-    # (https://performance-partners.apple.com/search-api). It has no subtitles.
+    # (https://performance-partners.apple.com/search-api). That has no subtitles,
+    # so those come from the App Store pages of the apps you list as competitors.
     # Google has no such API, and its robots.txt rules out reading its search.
     class StoreSearch
       API = "https://itunes.apple.com".freeze
+      PAGES = "https://apps.apple.com".freeze
       # For listing languages without a region, and regions that aren't a country
       COUNTRIES = {
         "ca" => "es", "cs" => "cz", "da" => "dk", "el" => "gr", "en" => "us", "he" => "il", "hi" => "in", "ja" => "jp", "ko" => "kr",
@@ -25,9 +27,11 @@ module Fastlane
       # Apple allows about 20 calls a minute
       CALLS_AT_ONCE = 15
       PAUSE = 3.5
+      PAGE_PAUSE = 4 # at one a second it refused after about 25
       PROBLEMS = [SystemCallError, SocketError, Timeout::Error, IOError, OpenSSL::SSL::SSLError, Net::ProtocolError, Net::HTTPBadResponse, JSON::ParserError].freeze
 
       class Refused < StandardError; end
+      class Missing < Refused; end
 
       # @param terms [Array, Hash] search terms for every language, or per language
       # @param competitors [Array] App Store ids, such as "id123" or 123
@@ -50,6 +54,7 @@ module Fastlane
 
       # @return [Hash] language => [{ "term", "country", "position", "apps" }]
       def for_languages(languages)
+        find_own_id(languages.first) unless @competitors.empty?
         unknown = @terms.kind_of?(Hash) ? @terms.keys.map(&:to_s) - languages : []
         UI.important("search_terms: no listing in #{unknown.join(', ')}") unless unknown.empty?
         result = languages.to_h { |language| [language, searches(language)] }.reject { |_, searches| searches.empty? }
@@ -74,7 +79,13 @@ module Fastlane
 
       def remember_rating(country, found)
         app = found.find { |one| one["bundleId"] == @own }
-        @ratings[country] = { "rating" => app["averageUserRating"].to_f, "ratings" => app["userRatingCount"].to_i, "country" => country.upcase } if app
+        @ratings[country] ||= facts(app, country).merge("country" => country.upcase) if app
+      end
+
+      # Saves a call per country: your app is then asked for together with the others
+      def find_own_id(language)
+        app = @own && (ask("lookup", bundleId: @own, country: self.class.country(language), entity: "software") || []).find { |one| one["bundleId"] == @own }
+        @own_id = app["trackId"].to_s if app
       end
 
       def searches(language)
@@ -91,29 +102,73 @@ module Fastlane
           return nil unless found
           remember_rating(country, found)
           position = @own && found.index { |app| app["bundleId"] == @own }
-          { "term" => term, "country" => country.upcase, "position" => position, "lookedAt" => found.count, "apps" => others(found) }
+          { "term" => term, "country" => country.upcase, "position" => position, "lookedAt" => found.count, "apps" => others(found, country).first(SHOWN) }
         end
       end
 
       def lookup(country)
         @found[[nil, country]] ||= begin
-          found = ask("lookup", id: @competitors.join(","), country: country, entity: "software")
+          found = ask("lookup", id: [*@competitors, @own_id].compact.uniq.join(","), country: country, entity: "software")
           return nil unless found
-          { "term" => nil, "country" => country.upcase, "apps" => others(found.sort_by { |app| @competitors.index(app["trackId"].to_s) || @competitors.count }) }
+          remember_rating(country, found)
+          { "term" => nil, "country" => country.upcase, "apps" => others(found.sort_by { |app| @competitors.index(app["trackId"].to_s) || @competitors.count }, country) }
         end
       end
 
-      def others(found)
-        found.reject { |app| @own && app["bundleId"] == @own }.first(SHOWN).map do |app|
+      def others(found, country)
+        found.reject { |app| @own && app["bundleId"] == @own }.map do |app|
           {
+            **facts(app, country),
             "name" => app["trackName"], "developer" => app["artistName"], "category" => app["primaryGenreName"],
-            "rating" => app["averageUserRating"], "ratings" => app["userRatingCount"],
             "price" => app["price"].to_f.positive? ? app["formattedPrice"] : nil,
             "icon" => smaller(app["artworkUrl512"] || app["artworkUrl100"]),
             "iphone" => Array(app["screenshotUrls"]).first(SCREENSHOTS),
             "ipad" => Array(app["ipadScreenshotUrls"]).first(SCREENSHOTS)
           }.compact
         end
+      end
+
+      def facts(app, country)
+        id = app["trackId"].to_s
+        {
+          "rating" => app["averageUserRating"].to_f, "ratings" => app["userRatingCount"].to_i, "age" => app["contentAdvisoryRating"],
+          "bytes" => app["fileSizeBytes"]&.to_i, "updated" => app["currentVersionReleaseDate"], "languages" => app["languageCodesISO2A"]&.count,
+          **(@competitors.include?(id) || (id == @own_id && @competitors.any?) ? page_facts(id, country) : {})
+        }.compact
+      end
+
+      # What only the app's public page has. robots.txt leaves those pages open, unlike the search
+      def page_facts(id, country)
+        file = File.join(@cache, "pages", "#{country}-#{id}.json")
+        unless File.file?(file) && Time.now - File.mtime(file) < 7 * DAY
+          raise Refused, @pages_down if @pages_down
+          UI.message("Reading the App Store pages of the competitors, slowly because Apple refuses too many at once") unless @read_pages
+          sleep(PAGE_PAUSE) if @read_pages
+          @read_pages = true
+          keep(file, JSON.generate(read_page(fetch("#{PAGES}/#{country}/app/id#{id}"))))
+        end
+        JSON.parse(File.read(file, encoding: "UTF-8"))
+      rescue Missing
+        {}
+      rescue *PROBLEMS, KeyError, TypeError, NoMethodError, Refused => e
+        UI.important("Some subtitles are missing: the App Store pages stopped answering (#{e.message.lines.first.to_s.strip[0, 100]}). Run this again later for the rest") unless @pages_down
+        @pages_down ||= e.message
+        File.file?(file) ? JSON.parse(File.read(file, encoding: "UTF-8")) : {}
+      end
+
+      # Apple's own data for the page. An app without a subtitle gets its category there, as in the store
+      def read_page(html)
+        html = html.dup.force_encoding("UTF-8").scrub
+        data = JSON.parse(html[%r{<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>}m, 1] || raise(Refused, "Apple changed its pages"))
+        page = (data.kind_of?(Hash) ? data.fetch("data") : data).first.fetch("data")
+        lockup = page.fetch("lockup")
+        counts = page.dig("shelfMapping", "productRatings", "items", 0, "ratingCounts")
+        {
+          "subtitle" => lockup["subtitle"], "inAppPurchases" => lockup.dig("offerDisplayProperties", "hasInAppPurchases"),
+          # The Search API still has the older kind, such as 12+ for 13+
+          "age" => (page.dig("shelfMapping", "information", "items") || []).map { |row| row["summary"].to_s }.find { |text| text.match?(/\A\d+\+\z/) },
+          "stars" => counts.kind_of?(Array) && counts.count == 5 ? counts.map(&:to_i) : nil # five stars first
+        }.compact
       end
 
       def smaller(url)
@@ -147,9 +202,14 @@ module Fastlane
         sleep(PAUSE) if @calls > CALLS_AT_ONCE
       end
 
-      def fetch(url)
+      def fetch(url, redirects = 3)
         uri = URI(url)
         response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 10, read_timeout: 20) { |http| http.get(uri.request_uri) }
+        if response.kind_of?(Net::HTTPRedirection) && redirects.positive?
+          target = URI.join(url, response["location"].to_s)
+          return fetch(target.to_s, redirects - 1) if target.scheme == "https" && target.host == uri.host
+        end
+        raise Missing if response.kind_of?(Net::HTTPNotFound)
         raise Refused, "status #{response.code}" unless response.kind_of?(Net::HTTPOK)
         response.body
       end

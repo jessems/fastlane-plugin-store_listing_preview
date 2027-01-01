@@ -15,7 +15,7 @@ fastlane's own preview (`deliver`'s `Preview.html`) is a plain list, for the App
 Not on RubyGems yet, so add it to `fastlane/Pluginfile` by its address:
 
 ```ruby
-gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.5.1"
+gem "fastlane-plugin-store_listing_preview", git: "https://github.com/jessems/fastlane-plugin-store_listing_preview", tag: "v0.6.0"
 ```
 
 If your `Gemfile` doesn't load the Pluginfile yet, add:
@@ -65,13 +65,22 @@ Give the searches you care about, and the App Store screens show the apps that a
 store_listing_preview(
   app_identifier: "com.example.fernly", # default: the one in your Appfile
   search_terms: { "en-US" => ["plant care", "watering reminder"], "de-DE" => ["pflanzen gießen"] },
-  competitors: ["id123456789"] # optional: apps you choose yourself
+  competitors: ["id123456789"] # the number in an app's App Store address
 )
 ```
 
 A list instead of a hash counts for every language. Each language looks in its own country's store; pick the search above the device. Apple fills up searches with few results with well-known apps, so use words in the store's language.
 
-- The results come from Apple's public [Search API](https://performance-partners.apple.com/search-api). It has no subtitles (a grey bar), and its order can differ a little from the one on a device. It doesn't tell who advertises: next to your ad you see the normal results.
+**Competitors** are apps you choose yourself. They add:
+
+- a choice "Chosen apps" next to your searches;
+- a screen **Competitors**: your new texts and pictures next to theirs, with ratings, price, age, size, languages and last update;
+- what Apple's Search API leaves out, read from each app's public App Store page: the **subtitle**, how many people gave each number of stars, and whether there are in-app purchases. You see it wherever these apps appear, also in the results of your searches. Your own app gets its star breakdown too.
+
+Some things to know:
+
+- The results come from Apple's public [Search API](https://performance-partners.apple.com/search-api). It has no subtitles (a grey bar, except for competitors), and its order can differ a little from the one on a device. It doesn't tell who advertises: next to your ad you see the normal results.
+- The App Store pages aren't made for programs to read. They are read slowly (15 a minute, one per app and country) and kept for a week. If Apple refuses for a while, the rest comes the next time. If Apple changes them, you get grey bars again until this plugin is updated.
 - Google has no such API, so Google Play's other apps stay grey.
 - Apple allows about 20 searches a minute. Answers are kept for a day and pictures for good, in `~/.fastlane/store_listing_preview`; you can delete that folder at any time.
 - **Don't publish the page.** It then has other developers' icons and screenshots in it, and Apple's terms only let you use those to promote the apps they belong to.

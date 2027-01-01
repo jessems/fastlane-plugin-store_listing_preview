@@ -15,6 +15,9 @@ function afterLayout(callback) { layoutCallbacks.push(callback); }
 
 /** What was searched in the App Store for a language: [{ term, country, position, apps }] */
 function searchesFor(store, language) { return (DATA.stores[store].searches || {})[language] || []; }
+function hasCompetitors(store) { return Object.values(DATA.stores[store].searches || {}).flat().some(({ term }) => !term); }
+/** The screens that are a text to read, without a device */
+function isReading() { return ['content', 'competitors'].includes(state.view); }
 function searchId({ term }) { return term || 'chosen'; }
 function currentSearch() { return searchesFor(state.store, state.language).find((found) => searchId(found) === state.search) || null; }
 
@@ -31,7 +34,7 @@ function devicesFor(store, view) { return DEVICES[store].filter((device) => !STO
 function complete(next) {
   if (!storeIds.includes(next.store)) next.store = storeIds[0];
   const { current, compare } = DATA.stores[next.store];
-  const views = [...STORES[next.store][1].views, ...STORES[next.store][1].ads || []].map(([id]) => id).concat('content');
+  const views = [...STORES[next.store][1].views, ...STORES[next.store][1].ads || []].map(([id]) => id).concat('content', hasCompetitors(next.store) ? 'competitors' : []);
   if (!views.includes(next.view)) next.view = 'page';
   const devices = devicesFor(next.store, next.view);
   if (!devices.some(({ id }) => id === next.device)) {
@@ -138,7 +141,7 @@ function renderSide() {
     h('div', { cls: 'app' }, image ? h('img', { src: image.src, alt: '' }) : h('span', { cls: 'app-blank' }),
       h('div', {}, h('h1', { dir: 'auto' }, (listing.text('name') || listing.text('title') || 'Your app')), h('p', {}, DATA.app.developer || 'Store listing preview'))),
     storeIds.length > 1 ? segmented('store', 'Store', storeIds.map((id) => [id, STORES[id][0]]), store, (id) => setState({ store: id })) : h('p', { cls: 'only-store' }, STORES[store][0]),
-    h('div', { cls: 'screens', role: 'group', 'aria-label': 'Screen' }, [...views, ['content', 'All content']].map(screen), ads ? [h('h2', { id: 'ads' }, 'As an ad'), h('div', { cls: 'ads', role: 'group', 'aria-labelledby': 'ads' }, ads.map(screen))] : null),
+    h('div', { cls: 'screens', role: 'group', 'aria-label': 'Screen' }, [...views, ['content', 'All content'], ...hasCompetitors(store) ? [['competitors', 'Competitors']] : []].map(screen), ads ? [h('h2', { id: 'ads' }, 'As an ad'), h('div', { cls: 'ads', role: 'group', 'aria-labelledby': 'ads' }, ads.map(screen))] : null),
     h('div', { cls: 'languages-head' }, h('h2', {}, codes.length > 1 ? `${codes.length} languages` : 'Language'), codes.length > 1 ? h('span', { cls: 'keys', title: 'The arrow keys go through the languages' }, h('kbd', {}, '←'), h('kbd', {}, '→')) : null),
     codes.length > 12 ? h('input', { type: 'search', placeholder: 'Find a language', 'aria-label': 'Find a language', value: languageFilter, 'data-key': 'filter', oninput: (event) => { languageFilter = event.target.value; filter(); } }) : '',
     list,
@@ -180,7 +183,7 @@ function searchPicker() {
 function renderTools() {
   const { compare } = DATA.stores[state.store];
   const device = DEVICES[state.store].find(({ id }) => id === state.device);
-  document.getElementById('tools').hidden = state.view === 'content';
+  document.getElementById('tools').hidden = isReading();
   document.getElementById('tools').replaceChildren(devicePicker(), h('div', { cls: 'tools-end' }, searchPicker(),
     compare ? segmented('version', 'Version', [['current', 'New'], ['compare', DATA.compareLabel], ['both', 'Side by side']], state.version, (version) => setState({ version })) : '',
     h('div', { cls: 'toggles' }, toggle('dark', state.dark ? 'sun' : 'moon', 'Dark appearance', 'D'), device.kind === 'web' ? '' : toggle('rotated', 'rotate', 'Turn the device', 'R'),
@@ -214,9 +217,9 @@ function render(keepPlace = false) {
   renderSide();
   renderTools();
   const notes = new Map(); // text → kind
-  document.body.className = `${state.full ? 'full' : ''} ${state.view === 'content' ? 'reading' : ''}`;
-  if (state.view === 'content') {
-    stage.replaceChildren(renderContent(state.store, state.language));
+  document.body.className = `${state.full ? 'full' : ''} ${isReading() ? 'reading' : ''}`;
+  if (isReading()) {
+    stage.replaceChildren(state.view === 'content' ? renderContent(state.store, state.language) : renderCompetitors(state.language));
     if (!keepPlace) stage.scrollTop = 0;
   } else {
     let device = DEVICES[state.store].find(({ id }) => id === state.device);
@@ -243,8 +246,8 @@ function render(keepPlace = false) {
     fit();
     [stage.scrollLeft, stage.scrollTop] = keepPlace ? at : [(stage.scrollWidth - stage.clientWidth) / 2, 0];
   }
-  document.getElementById('zoom').hidden = state.view === 'content';
-  if (state.view === 'content') renderNotes(notes);
+  document.getElementById('zoom').hidden = isReading();
+  if (isReading()) renderNotes(notes);
   layoutCallbacks.forEach((callback) => callback());
   glide(picks);
 
@@ -314,7 +317,7 @@ function renderZoom() {
 let remembering;
 /** Changes the size without redrawing. What is under `point` (else the middle of the room) stays there. */
 function zoomTo(zoom, point) {
-  if (state.view === 'content' || zoom === undefined) return;
+  if (isReading() || zoom === undefined) return;
   const change = () => {
     const stage = document.getElementById('stage'), room = stage.getBoundingClientRect();
     const [x, y] = point || [room.x + stage.clientWidth / 2, room.y + stage.clientHeight / 2];
@@ -340,7 +343,7 @@ function zoomTo(zoom, point) {
 /** Pinching on a trackpad or touch screen, ctrl or ⌘ with the wheel, and dragging when it doesn't fit. */
 function zoomByHand(stage) {
   stage.addEventListener('wheel', (event) => {
-    if (!(event.ctrlKey || event.metaKey) || state.view === 'content') return;
+    if (!(event.ctrlKey || event.metaKey) || isReading()) return;
     event.preventDefault();
     const pixels = event.deltaMode ? event.deltaY * 16 : event.deltaY;
     zoomTo(scale * 100 * Math.exp(-Math.max(-40, Math.min(40, pixels)) * 0.01), [event.clientX, event.clientY]);
@@ -351,7 +354,7 @@ function zoomByHand(stage) {
 
   let drag = null;
   stage.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'touch' || event.button || !stage.classList.contains('roomy') || state.view === 'content') return;
+    if (event.pointerType === 'touch' || event.button || !stage.classList.contains('roomy') || isReading()) return;
     drag = { x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop, moved: false };
   });
   window.addEventListener('pointermove', (event) => {
@@ -429,7 +432,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === '0') zoomTo(null);
   if (event.key.toLowerCase() === 'a') zoomTo(state.zoom === 100 ? null : 100);
   const flag = SHORTCUTS[event.key.toLowerCase()];
-  if (flag && state.view !== 'content') setState({ [flag]: !state[flag] });
+  if (flag && !isReading()) setState({ [flag]: !state[flag] });
 });
 window.addEventListener('hashchange', () => { state = readHash(); render(); });
 let resizing;
@@ -437,6 +440,6 @@ window.addEventListener('resize', () => { clearTimeout(resizing); resizing = set
 zoomByHand(document.getElementById('stage'));
 render();
 // The notes may take more lines in the page's own letters
-document.fonts.ready.then(() => { if (state.view !== 'content' && showing) fit(); });
+document.fonts.ready.then(() => { if (!isReading() && showing) fit(); });
 document.body.classList.add('arriving');
 setTimeout(() => document.body.classList.remove('arriving'), 1200);

@@ -19,6 +19,7 @@ describe Fastlane::StoreListingPreview::StoreSearch do
       allow(it).to receive(:fetch) do |url|
         next png(39, 69, url.sum % 255) if url.include?("mzstatic")
         @asked << url
+        next @page if url.include?("apps.apple.com")
         raise SocketError, "offline" if answers == :offline
         JSON.generate("results" => answers)
       end
@@ -37,7 +38,7 @@ describe Fastlane::StoreListingPreview::StoreSearch do
   it "finds your ratings per country, from the results when you are in them" do
     it = search([app(1), app(3, averageUserRating: 4.87, userRatingCount: 39)], terms: { "en-US" => ["plants"] }, own: "com.example.app3")
     it.for_languages(%w(en-US de-DE))
-    expect(it.ratings(%w(en-US de-DE de-CH))).to include("en-US" => { "rating" => 4.87, "ratings" => 39, "country" => "US" }, "de-DE" => include("country" => "DE"))
+    expect(it.ratings(%w(en-US de-DE de-CH))).to include("en-US" => include("rating" => 4.87, "ratings" => 39, "country" => "US"), "de-DE" => include("country" => "DE"))
     expect(@asked.grep(/lookup/).count).to eq(2) # not for the US
     expect(search([app(1)], own: "com.example.app3").ratings(["en-US"])).to eq({})
     expect(search([app(1)]).ratings(["en-US"])).to eq({})
@@ -56,10 +57,34 @@ describe Fastlane::StoreListingPreview::StoreSearch do
   end
 
   it "looks up chosen apps in the given order" do
+    @page = page
     found = search([app(1), app(2)], competitors: ["id2", 1]).for_languages(["fr-FR"])["fr-FR"].first
     expect(found["apps"].map { |one| one["name"] }).to eq(["App 2", "App 1"])
     expect(found["term"]).to be_nil
     expect { search(competitors: ["Notes"]) }.to raise_error(FastlaneCore::Interface::FastlaneError, /Notes/)
+  end
+
+  def page(**lockup)
+    data = { "lockup" => { "subtitle" => "Water on time", "offerDisplayProperties" => { "hasInAppPurchases" => true } }.merge(lockup),
+             "shelfMapping" => { "productRatings" => { "items" => [{ "ratingCounts" => [8.000001, 1, 0, 0, 1] }] }, "information" => { "items" => [{ "title" => "Alter", "summary" => "13+" }] } } }
+    %(<html><script type="application/json" id="serialized-server-data">#{JSON.generate("data" => [{ "data" => data }])}</script></html>)
+  end
+
+  it "reads the pages of competitors, also for the results they are in" do
+    @page = page
+    it = search([app(1), app(2, contentAdvisoryRating: "12+"), app(3)], terms: ["plants"], competitors: [2], own: "com.example.app3")
+    results, chosen = it.for_languages(["en-US"])["en-US"]
+    expect(results["apps"].map { |one| one["subtitle"] }).to eq([nil, "Water on time"])
+    expect(chosen["apps"].find { |one| one["name"] == "App 2" }).to include("inAppPurchases" => true, "stars" => [8, 1, 0, 0, 1], "age" => "13+")
+    expect(it.ratings(["en-US"])["en-US"]).to include("stars" => [8, 1, 0, 0, 1])
+    expect(@asked.grep(/apps\.apple\.com/)).to contain_exactly("https://apps.apple.com/us/app/id2", "https://apps.apple.com/us/app/id3")
+  end
+
+  it "goes on without the pages when Apple changes them" do
+    @page = "<html></html>"
+    apps = search([app(1), app(2)], competitors: [1, 2]).for_languages(["en-US"])["en-US"].first["apps"]
+    expect(apps.map { |one| [one["name"], one["subtitle"]] }).to eq([["App 1", nil], ["App 2", nil]])
+    expect(@asked.grep(/apps\.apple\.com/).count).to eq(1)
   end
 
   it "keeps the answers, also for when Apple can't be reached" do

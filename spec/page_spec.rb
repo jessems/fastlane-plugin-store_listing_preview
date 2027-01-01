@@ -26,7 +26,8 @@ describe "the page" do
     picture = { "src" => "images/x.png", "name" => "x.png", "w" => 392, "h" => 696, "id" => "x" }
     other = ->(name) { { "name" => name, "developer" => "Maker of #{name}", "category" => "Utilities", "rating" => 4.5, "ratings" => 12_345, "icon" => picture, "iphone" => [picture] * 3, "ipad" => [] } }
     searches = { "en-US" => [{ "term" => "plant care", "country" => "US", "position" => 1, "lookedAt" => 50, "apps" => [other["Moss"], other["Sprout"]] },
-                             { "term" => "watering", "country" => "US", "position" => nil, "lookedAt" => 50, "apps" => [other["Drip"]] }] }
+                             { "term" => "watering", "country" => "US", "position" => nil, "lookedAt" => 50, "apps" => [other["Drip"]] },
+                             { "term" => nil, "country" => "US", "apps" => [other["Moss"].merge("subtitle" => "For shady corners", "inAppPurchases" => true, "stars" => [8, 1, 0, 0, 1])] }] }
     page = File.join(File.dirname(@page), "searched.html")
     File.write(page, File.read(@page).sub('"ios":{', "\"ios\":{\"searches\":#{JSON.generate(searches)},\"ratings\":{\"en-US\":{\"rating\":4.87,\"ratings\":39,\"country\":\"US\"},\"ja\":{\"rating\":0,\"ratings\":0,\"country\":\"JP\"}},"))
 
@@ -39,6 +40,8 @@ describe "the page" do
     expect(stage_at(page, "store=ios&view=adSearch&device=iphone&language=en-US", chrome)[/<div class="results">.*/m]).to match(/Fernly.*Moss.*Sprout/m)
     expect(stage_at(page, "store=ios&view=adProduct&device=iphone&language=en-US", chrome)).to include("Maker of Moss", "Sprout", "in its own way")
     expect(stage_at(page, "store=ios&view=search&device=iphone&language=de-DE", chrome)).not_to include("Moss")
+    expect(stage_at(page, "store=ios&view=competitors&language=en-US", chrome)).to include("For shady corners", "17 characters", "12,345 ratings", "39 ratings", "5 ★: 8")
+    expect(stage_at(page, "store=ios&view=competitors&language=de-DE", chrome)).to include("None of the chosen apps")
   end
 
   {
@@ -58,6 +61,7 @@ describe "the page" do
     "store=ios&view=page&device=iphone&language=en-US&actual=" => ["100%"], # a link from before 0.4
     "store=android&view=about&device=tablet-10&language=en-US" => ["Works offline", "Faster photo diary"],
     "store=android&view=feature&device=web&language=ja-JP" => ["Feature graphic", "Fernly 植物のお世話"],
+    "store=ios&view=competitors&device=iphone&language=en-US" => ["Ratings &amp; Reviews"], # none chosen
     "store=nonsense&view=x&device=y&language=zz" => ["Fernly: Plant Care"]
   }.each do |hash, expected|
     it "shows #{hash}" do
